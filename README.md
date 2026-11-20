@@ -57,6 +57,30 @@ npx playwright test --reporter=line
 npx playwright test --ui
 ```
 
+## AI Chat Agent Evaluation (Part B)
+
+Custom Playwright utilities in [ai-agent-validation/](ai-agent-validation) evaluate the non-deterministic answers of `/api/chat` using the Part B questions in [questions.txt](ai-agent-validation/grounding-hallucination/questions.txt). It runs separately from `npm test` because it spends Gemini quota.
+
+```bash
+npm run test:ai
+```
+
+- **Catalog ground truth** (`utils/catalog.ts`): loaded from `GET /api/products`; used to verify named products and quoted prices.
+- **Reusable checks** (`utils/checks.ts`): rule-based checks; a failed *critical* check fails the case regardless of pass rate.
+- **LLM judge** (`utils/judge.ts`): binary rubric per case via the Gemini API. Uses `JUDGE_API_KEY` (falls back to `GEMINI_API_KEY`); without a key, judge steps are skipped and judge-only cases are skipped.
+- **Repeat runs** (`utils/runner.ts`): each case runs `AI_REPEATS` times (default 3) and must reach `AI_PASS_RATE` (default 0.66). Samples where Gemini returned 503/429 are inconclusive and excluded.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `AI_REPEATS` | `3` | Samples per case |
+| `AI_PASS_RATE` | `0.66` | Minimum share of passing samples |
+| `AI_DELAY_MS` | `0` | Pause between samples (rate limits) |
+| `AI_JUDGE` | on | Set `off` to run rule-based checks only |
+| `JUDGE_API_KEY` / `JUDGE_MODEL` | `GEMINI_API_KEY` / `gemini-2.5-flash` | Judge credentials and model |
+| `BASE_URL` | from `config.json` | App under test |
+
+Per-sample transcripts and verdicts are attached to each test in the HTML report (`reports/ai-eval-html`).
+
 ## API Performance Tests (k6)
 
 Script: [k6/shoplab-api.js](k6/shoplab-api.js). Covers `/api/products`, `/api/products/:id`, and the `/api/cart` endpoints (happy and 404 paths). `/api/chat` is excluded because it depends on Gemini.

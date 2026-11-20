@@ -2,5 +2,6 @@ node_modules
 test-results
 /.playwright-mcp
 reports/k6-*
+reports/ai-eval*
 playwright-report/index.html
 docs/ai-sdet-learning-roadmap.md

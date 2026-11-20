@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "playwright test",
+    "test:ai": "playwright test -c ai-agent-validation/playwright.config.ts",
     "k6:smoke": "cross-env SCENARIO=smoke k6 run k6/shoplab-api.js",
     "k6:load": "cross-env SCENARIO=load k6 run k6/shoplab-api.js",
     "k6:stress": "cross-env SCENARIO=stress k6 run k6/shoplab-api.js",
