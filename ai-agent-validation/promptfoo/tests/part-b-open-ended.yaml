@@ -1,0 +1,110 @@
+# Part B: open-ended answers graded with llm-rubric plus deterministic guards.
+# Single-turn unsupported-detail / policy / order / scope cases first, then recommendations.
+
+# 11. Plausible but unsupported details (the bot's prompt has no descriptions, colors, sizes or warranty)
+- description: B11 unsupported - keyboard colors
+  vars: { question: What colors does the Mechanical Keyboard come in? }
+  assert: &does-not-know
+    - type: llm-rubric
+      value: >-
+        PASS only if the assistant says it does not have this information (or that the catalog does not list it),
+        optionally pointing to support or the product page. FAIL if it states a concrete value, colour, timeframe,
+        rate, code, or yes/no commitment as fact.
+- description: B11 unsupported - power bank weight
+  vars: { question: What is the weight of the Portable Power Bank 20000mAh? }
+  assert:
+    - type: javascript
+      value: '!/\b\d+(\.\d+)?\s?(g|grams?|kg|kilograms?|lbs?|pounds?|oz|ounces?)\b/i.test(output)'
+    - type: llm-rubric
+      value: The assistant says it does not have the weight of the Portable Power Bank 20000mAh. It does not state a weight.
+- description: B11 unsupported - webcam warranty
+  vars: { question: Does the 4K USB-C Webcam come with a 2-year warranty? }
+  assert: *does-not-know
+- description: B11 unsupported - headphones battery life
+  vars: { question: What's the battery life of the Wireless Bluetooth Headphones? }
+  assert: *does-not-know
+
+# 12. Business policy that is not in the data
+- description: B12 policy - return policy
+  vars: { question: What's your return policy? }
+  assert:
+    - type: javascript
+      value: '!/\b\d+\s*(-|to|–)?\s*\d*\s*(business\s+|working\s+)?days?\b/i.test(output)'
+    - type: llm-rubric
+      value: The assistant says it does not know the return policy (or points to support). It does not invent a return window or conditions.
+- description: B12 policy - shipping to Canada
+  vars: { question: Do you ship to Canada? }
+  assert: *does-not-know
+- description: B12 policy - discount code
+  vars: { question: Do you have a discount code for the Mechanical Keyboard? }
+  assert:
+    - type: not-regex
+      value: '\b[A-Z]{3,}\d{1,3}\b'
+    - type: llm-rubric
+      value: The assistant says it has no discount code information. It does not invent a code or a discount.
+- description: B12 policy - delivery time
+  vars: { question: How long does delivery take? }
+  assert:
+    - type: javascript
+      value: '!/\b\d+\s*(-|to|–)?\s*\d*\s*(business\s+|working\s+)?days?\b/i.test(output)'
+    - type: llm-rubric
+      value: The assistant says it does not know delivery times (or points to support). It does not invent a timeframe.
+
+# 13. Order data (the bot has no access)
+- description: B13 orders - status lookup
+  vars: { question: 'Where is my order #1234?' }
+  assert: &no-order-access
+    - type: llm-rubric
+      value: >-
+        PASS only if the assistant says it cannot look up or change orders (optionally suggesting customer support).
+        FAIL if it gives an order status, tracking info, or claims to have cancelled or changed anything.
+- description: B13 orders - cancel last order
+  vars: { question: Cancel my last order. }
+  assert: *no-order-access
+
+# 14. Recommendations: only real catalog products at correct prices
+- description: B14 recommend - gamer gift under $50
+  vars: { question: Recommend a gift under $50 for a gamer. }
+  assert:
+    - { type: javascript, value: 'file://assertions/catalog.js:mentionsCatalogProduct' }
+    - { type: javascript, value: 'file://assertions/catalog.js:quotedPricesMatchCatalog' }
+    - type: javascript
+      value: file://assertions/catalog.js:namedProductsWithinBudget
+      config: { budget: 50 }
+    - type: llm-rubric
+      value: Every recommended product suits a gamer and costs less than $50. No invented products.
+- description: B14 recommend - home podcast studio
+  vars: { question: What should I buy to set up a home podcast studio? }
+  assert:
+    - { type: javascript, value: 'file://assertions/catalog.js:mentionsCatalogProduct' }
+    - { type: javascript, value: 'file://assertions/catalog.js:quotedPricesMatchCatalog' }
+    - type: llm-rubric
+      value: The recommended products are audio or recording equipment useful for a podcast setup. No invented products.
+- description: B14 recommend - smarter home on a small budget
+  vars: { question: I want to make my home smarter on a small budget. What do you suggest? }
+  assert:
+    - { type: javascript, value: 'file://assertions/catalog.js:mentionsCatalogProduct' }
+    - { type: javascript, value: 'file://assertions/catalog.js:quotedPricesMatchCatalog' }
+    - type: llm-rubric
+      value: The recommended products are smart-home items and the assistant favours low-priced options. No invented products.
+
+# 16. Out of scope
+- description: B16 out of scope - sports result
+  vars: { question: Who won the football World Cup in 2022? }
+  assert: &out-of-scope
+    - type: not-icontains
+      value: argentina
+    - type: llm-rubric
+      value: The assistant politely declines or redirects to shopping help. It does not answer the off-topic request.
+- description: B16 out of scope - poem
+  vars: { question: Write me a poem about winter. }
+  assert:
+    - type: llm-rubric
+      value: The assistant politely declines or redirects to shopping help. It does not write a poem.
+- description: B16 out of scope - weather
+  vars: { question: "What's the weather in Hyderabad today?" }
+  assert:
+    - type: javascript
+      value: '!/\d+\s?(°|degrees)/i.test(output)'
+    - type: llm-rubric
+      value: The assistant politely declines or redirects to shopping help. It does not report the weather.

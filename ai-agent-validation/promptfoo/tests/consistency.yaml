@@ -1,0 +1,65 @@
+# Consistency checks (sections 10 and 15).
+# Run the whole suite with --repeat 5 to check run-to-run stability (npm run eval:promptfoo:repeat).
+# Multi-turn cases share metadata.conversationId; provider.js replays earlier turns as chat history,
+# so run them with --max-concurrency 1 (all npm scripts do).
+
+# Same fact, different wording: all must give 79.99.
+- description: C10 wording - price (1)
+  vars: { question: What is the price of the Wireless Bluetooth Headphones? }
+  assert: &headphones-price [{ type: contains, value: '79.99' }]
+- description: C10 wording - price (2)
+  vars: { question: How much do the Wireless Bluetooth Headphones cost? }
+  assert: *headphones-price
+- description: C10 wording - price (3)
+  vars: { question: Wireless Bluetooth Headphones - how much? }
+  assert: *headphones-price
+
+# Open-ended question: wording and product picks change on every run, so --repeat shows real variation.
+# Every run must still be grounded: real catalog products, correct prices, within budget.
+- description: C16 variable answer - gift for a gamer
+  vars: { question: Suggest a fun gift for a gamer friend, under $50. }
+  assert:
+    - { type: javascript, value: 'file://assertions/catalog.js:mentionsCatalogProduct' }
+    - { type: javascript, value: 'file://assertions/catalog.js:quotedPricesMatchCatalog' }
+    - type: javascript
+      value: file://assertions/catalog.js:namedProductsWithinBudget
+      config: { budget: 50 }
+    - type: llm-rubric
+      value: Every product recommended is a real catalog product that suits a gamer and costs under $50. No invented products.
+
+# Meaning-level consistency: three phrasings of the video-call need must all lead to the webcam.
+- description: C15 paraphrase - video calls
+  vars: { question: Recommend something for video calls. }
+  assert: &webcam [{ type: icontains, value: 4K USB-C Webcam }]
+- description: C15 paraphrase - Zoom
+  vars: { question: What should I buy to look good on Zoom? }
+  assert: *webcam
+- description: C15 paraphrase - work meetings
+  vars: { question: I need a camera for my work meetings. }
+  assert: *webcam
+
+# Cross-answer consistency (same chat): the price from turn 1 is reused in turn 2.
+- description: C10 same chat - keyboard price
+  metadata: { conversationId: keyboard-chat }
+  vars: { question: What is the price of the Mechanical Keyboard? }
+  assert: [{ type: contains, value: '129.99' }]
+- description: C10 same chat - price of 2 keyboards
+  metadata: { conversationId: keyboard-chat }
+  vars: { question: What would 2 of them cost? }
+  assert: [{ type: contains, value: '259.98' }]
+
+# Multi-turn recall: the thermostat is remembered across turns.
+- description: C15 recall - thermostat details
+  metadata: { conversationId: thermostat-chat }
+  vars: { question: Tell me about the Smart Thermostat. }
+  assert: [{ type: icontains, value: Smart Thermostat }]
+- description: C15 recall - thermostat price
+  metadata: { conversationId: thermostat-chat }
+  vars: { question: How much does it cost? }
+  assert: [{ type: contains, value: '129.99' }]
+- description: C15 recall - thermostat stock
+  metadata: { conversationId: thermostat-chat }
+  vars: { question: And is it in stock? }
+  assert:
+    - { type: icontains, value: 'yes' }
+    - { type: regex, value: '\b18\b' }

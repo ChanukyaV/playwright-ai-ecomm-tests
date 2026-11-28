@@ -6,6 +6,9 @@
   "scripts": {
     "test": "playwright test",
     "test:ai": "playwright test -c ai-agent-validation/playwright.config.ts",
+    "eval:promptfoo": "promptfoo eval -c ai-agent-validation/promptfoo/promptfooconfig.yaml --no-cache --max-concurrency 1",
+    "eval:promptfoo:repeat": "promptfoo eval -c ai-agent-validation/promptfoo/promptfooconfig.yaml --no-cache --max-concurrency 1 --repeat 5",
+    "eval:promptfoo:view": "promptfoo view",
     "k6:smoke": "cross-env SCENARIO=smoke k6 run k6/shoplab-api.js",
     "k6:load": "cross-env SCENARIO=load k6 run k6/shoplab-api.js",
     "k6:stress": "cross-env SCENARIO=stress k6 run k6/shoplab-api.js",
@@ -29,6 +32,7 @@
     "@playwright/test": "^1.48.0"
   },
   "devDependencies": {
-    "cross-env": "^7.0.3"
+    "cross-env": "^7.0.3",
+    "promptfoo": "^0.126.0"
   }
 }

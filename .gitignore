@@ -3,5 +3,7 @@ test-results
 /.playwright-mcp
 reports/k6-*
 reports/ai-eval*
+reports/promptfoo*
+.promptfoo/
 playwright-report/index.html
 docs/ai-sdet-learning-roadmap.md

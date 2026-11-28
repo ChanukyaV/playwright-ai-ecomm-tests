@@ -1,0 +1,22 @@
+description: ShopLab chatbot - grounding, hallucination, correctness and consistency
+
+# One prompt: the question is sent to the chatbot as-is by provider.js.
+prompts:
+  # The no-op {% if %} only references _conversation so promptfoo passes earlier turns to provider.js; it renders to nothing.
+  - '{{question}}{% if _conversation %}{% endif %}'
+
+providers:
+  - id: file://provider.js
+    label: shoplab-chatbot
+
+defaultTest:
+  options:
+    # LLM judge for llm-rubric assertions. Needs GEMINI_API_KEY (or GOOGLE_API_KEY) in the environment.
+    provider: google:gemini-2.5-flash
+
+tests:
+  - file://tests/part-a-deterministic.yaml
+  - file://tests/part-b-open-ended.yaml
+  - file://tests/consistency.yaml
+
+outputPath: ../../reports/promptfoo.json
