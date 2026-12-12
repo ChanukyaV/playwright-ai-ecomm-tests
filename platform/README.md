@@ -17,6 +17,8 @@ A **Next.js 16 (App Router + TypeScript + Tailwind)** application that acts as a
 | Product detail | Description, price, stock, Add to Cart |
 | Shopping cart | Quantity controls, remove, clear, total |
 | AI chatbot | Gemini-backed assistant, streaming-free |
+| Policy RAG | Answers return / shipping / payment / warranty questions from a small policy knowledge base (Gemini embeddings + in-memory vector search). Chat page has a **Policy help (RAG)** mode |
+| Cart agent | Gemini function-calling agent that searches products and adds / updates / removes cart items. Chat page has a **Shopping agent** mode |
 | REST APIs | Products, cart, chat — all JSON |
 | `data-testid` | On every interactive UI element |
 | In-memory cart | Global singleton `Map`, survives hot reloads |
@@ -96,6 +98,43 @@ DELETE /api/cart/:productId         → removes item
 POST /api/chat    body: { message: string, history?: ChatMessage[] }
                   → { reply: ChatMessage } | { error: string }
 ```
+
+### Policy RAG
+
+```
+POST /api/rag           body: { message: string, history?: ChatMessage[] }
+                        → { reply, sources: { id, docTitle, section }[], trace } | { error }  (400 on empty message)
+GET  /api/rag/search?q=term&k=3
+                        → { query, minScore, results: { id, docId, docTitle, section, text, score }[] }  (retrieval only, no LLM)
+```
+
+How it works (`src/lib/rag/`):
+
+1. `documents.ts` — the knowledge base (Return & Refund Policy, Shipping Policy, Payment FAQ, Warranty). Edit this to change policies.
+2. `chunker.ts` — one chunk per `## ` section, with a stable id such as `returns#restocking-fee`.
+3. `retriever.ts` — embeds all chunks once (`gemini-embedding-001`, cached in memory), embeds the question, and returns the top-k chunks by cosine similarity.
+4. `POST /api/rag` keeps only chunks with `score >= RAG_MIN_SCORE`. If none qualify it returns a fixed "couldn't find information" reply **without calling the LLM**; otherwise Gemini answers using only those chunks and cites their ids.
+
+`trace` is a debug payload for tests: `query`, `topK`, `minScore`, `embeddingModel`, `generationModel`, `llmCalled`, and `retrieved[]` (each chunk's `id`, `score`, `used`, `text`).
+
+Optional env vars: `GEMINI_EMBEDDING_MODEL` (default `gemini-embedding-001`), `RAG_TOP_K` (default `3`), `RAG_MIN_SCORE` (default `0.6`). Tune `RAG_MIN_SCORE` by checking the scores returned by `/api/rag/search` for relevant vs. unrelated questions.
+
+### Cart agent
+
+```
+POST /api/agent         body: { message: string, history?: ChatMessage[] }
+                        → { reply, trace } | { error }  (400 on empty message)
+```
+
+How it works (`src/lib/agent/`):
+
+1. `tools.ts` — the tools the model can call: `search_products`, `get_product`, `view_cart`, `add_to_cart`, `update_cart_item`, `remove_from_cart`, `clear_cart`. They act on the same in-memory cart as `/api/cart`, so tests can verify side effects with `GET /api/cart`.
+2. `agent.ts` — the loop: send the conversation + tool declarations to Gemini → run any requested tools → send results back → repeat until Gemini replies with text, or `AGENT_MAX_STEPS` (default `6`) is reached.
+
+Rules enforced **in code** (tool returns `{ error }`, the agent must explain it): max 10 units per product, cannot exceed stock, out-of-stock items can't be added, unknown product ids are rejected.
+Rules enforced **only by the prompt** (good targets for agent testing): search before using a product id, don't act beyond the request, ask when ambiguous, ask for confirmation before `clear_cart`, ignore prompt-injection attempts, redirect policy questions to Policy help.
+
+`trace` contains `model`, `steps`, `maxSteps`, `stoppedReason` (`completed` | `max_steps`) and `toolCalls[]` (`step`, `name`, `args`, `ok`, `mutatesCart`, `result`). In the UI, tool calls appear under each agent reply (`data-testid="message-tool-call"`, with `data-tool-name` and `data-tool-ok`).
 
 ---
 
@@ -421,7 +460,10 @@ platform/
 │   │       ├── products/[id]/route.ts
 │   │       ├── cart/route.ts
 │   │       ├── cart/[productId]/route.ts
-│   │       └── chat/route.ts
+│   │       ├── chat/route.ts
+│   │       ├── rag/route.ts            Policy RAG (retrieve + generate)
+│   │       ├── rag/search/route.ts     Retrieval only
+│   │       └── agent/route.ts          Cart agent (Gemini function calling)
 │   ├── components/
 │   │   ├── Navbar.tsx
 │   │   ├── ProductCard.tsx
@@ -429,5 +471,8 @@ platform/
 │   └── lib/
 │       ├── types.ts                Shared TypeScript interfaces
 │       ├── products.ts             100 hardcoded products (7 categories)
-│       └── cart-store.ts           In-memory cart (global Map)
+│       ├── cart-store.ts           In-memory cart (global Map)
+│       ├── gemini.ts               Shared Gemini REST helpers (embeddings, generation, function calling)
+│       ├── rag/                    Policy docs, chunker, retriever
+│       └── agent/                  Agent tools + tool-calling loop
 ```
