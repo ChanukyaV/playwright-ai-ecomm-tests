@@ -81,6 +81,20 @@ npm run test:ai
 
 Per-sample transcripts and verdicts are attached to each test in the HTML report (`reports/ai-eval-html`).
 
+## Automation trends dashboard
+
+The dependency-free dashboard in [dashboard/](dashboard) visualizes pass rate, duration, result distribution, and recent workflow runs. GitHub Actions carries forward the last 30 runs and deploys the dashboard to GitHub Pages.
+
+Preview it locally:
+
+```bash
+npm run dashboard:preview
+```
+
+Then open <http://127.0.0.1:4173>. The checked-in history contains clearly marked local sample data; the first workflow deployment replaces it with real Playwright results.
+
+To enable publishing, open **Settings → Pages** in the GitHub repository and select **GitHub Actions** as the build and deployment source. The existing workflow publishes on pushes to the default branch and manual runs.
+
 ## API Performance Tests (k6)
 
 Script: [k6/shoplab-api.js](k6/shoplab-api.js). Covers `/api/products`, `/api/products/:id`, and the `/api/cart` endpoints (happy and 404 paths). `/api/chat` is excluded because it depends on Gemini.

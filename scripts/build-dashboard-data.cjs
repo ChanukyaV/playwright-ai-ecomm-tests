@@ -1,0 +1,111 @@
+const fs = require("fs");
+const path = require("path");
+
+const inputPath = path.resolve(
+  process.env.DASHBOARD_INPUT || "playwright-results.json",
+);
+const previousPath = path.resolve(
+  process.env.DASHBOARD_HISTORY || "dashboard/data/previous-history.json",
+);
+const outputPath = path.resolve(
+  process.env.DASHBOARD_OUTPUT || "dashboard/data/history.json",
+);
+
+function readJson(filePath) {
+  try {
+    return JSON.parse(fs.readFileSync(filePath, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw new Error(`Unable to read ${filePath}: ${error.message}`);
+  }
+}
+
+function visitTests(suite, tests = []) {
+  for (const spec of suite.specs || []) {
+    for (const test of spec.tests || []) {
+      tests.push({ spec, test });
+    }
+  }
+
+  for (const child of suite.suites || []) visitTests(child, tests);
+  return tests;
+}
+
+function classify(test) {
+  if (test.status === "flaky" || test.outcome === "flaky") return "flaky";
+  const outcomes = test.results || [];
+  if (outcomes.some((result) => result.status === "skipped")) return "skipped";
+  if (outcomes.some((result) => result.status === "unexpected"))
+    return "failed";
+  return outcomes.length ? "passed" : "skipped";
+}
+
+function buildSummary(report) {
+  const tests = (report.suites || []).flatMap((suite) => visitTests(suite));
+  const counts = { passed: 0, failed: 0, flaky: 0, skipped: 0 };
+  let durationMs = 0;
+
+  for (const { test } of tests) {
+    counts[classify(test)] += 1;
+    durationMs += (test.results || []).reduce(
+      (total, result) => total + (result.duration || 0),
+      0,
+    );
+  }
+
+  const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
+  const executed = total - counts.skipped;
+  const passed = counts.passed + counts.flaky;
+
+  return {
+    counts,
+    total,
+    passRate: executed ? Number(((passed / executed) * 100).toFixed(1)) : 0,
+    durationMs: Math.round(durationMs),
+  };
+}
+
+const report = readJson(inputPath);
+if (!report)
+  throw new Error(`Playwright JSON report not found at ${inputPath}`);
+
+const previous = readJson(previousPath);
+const existingRuns = previous?.runs?.length ? previous.runs : [];
+const runId = process.env.GITHUB_RUN_ID || `local-${Date.now()}`;
+const runNumber =
+  Number(process.env.GITHUB_RUN_NUMBER) || existingRuns.length + 1;
+const summary = buildSummary(report);
+const repository =
+  process.env.GITHUB_REPOSITORY || "ChanukyaV/playwright-ai-ecomm-tests";
+const serverUrl = process.env.GITHUB_SERVER_URL || "https://github.com";
+
+const run = {
+  id: runId,
+  number: runNumber,
+  timestamp: process.env.DASHBOARD_TIMESTAMP || new Date().toISOString(),
+  branch: process.env.GITHUB_REF_NAME || "local",
+  commit: (process.env.GITHUB_SHA || "local").slice(0, 7),
+  actor: process.env.GITHUB_ACTOR || "local",
+  event: process.env.GITHUB_EVENT_NAME || "manual",
+  url: process.env.GITHUB_RUN_ID
+    ? `${serverUrl}/${repository}/actions/runs/${process.env.GITHUB_RUN_ID}`
+    : "",
+  ...summary,
+};
+
+const runs = [run, ...existingRuns.filter((item) => item.id !== run.id)].slice(
+  0,
+  30,
+);
+const payload = {
+  generatedAt: new Date().toISOString(),
+  repository,
+  demo: false,
+  runs,
+};
+
+fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+fs.writeFileSync(outputPath, `${JSON.stringify(payload, null, 2)}\n`);
+console.log(
+  `Dashboard updated with run #${run.number}: ${run.counts.passed}/${run.total} passed (${run.passRate}%).`,
+);

@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "playwright test",
+    "dashboard:preview": "node scripts/preview-dashboard.cjs",
     "test:ai": "playwright test -c ai-agent-validation/playwright.config.ts",
     "eval:promptfoo": "promptfoo eval -c ai-agent-validation/promptfoo/promptfooconfig.yaml --no-cache --max-concurrency 1",
     "eval:promptfoo:repeat": "promptfoo eval -c ai-agent-validation/promptfoo/promptfooconfig.yaml --no-cache --max-concurrency 1 --repeat 5",
