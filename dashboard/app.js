@@ -100,12 +100,103 @@ function renderChart(runs) {
   `;
 }
 
+function renderVolumeChart(runs) {
+  const svg = document.getElementById("volume-chart");
+  const empty = document.getElementById("volume-chart-empty");
+  const values = [...runs].reverse().filter((run) => run.suiteCounts);
+  if (!values.length) {
+    svg.replaceChildren();
+    empty.hidden = false;
+    return;
+  }
+
+  empty.hidden = true;
+  const width = 720;
+  const height = 210;
+  const padding = { top: 18, right: 16, bottom: 32, left: 38 };
+  const plotWidth = width - padding.left - padding.right;
+  const plotHeight = height - padding.top - padding.bottom;
+  const maximum = Math.max(
+    10,
+    Math.ceil(
+      Math.max(...values.flatMap((run) => [
+        run.suiteCounts.total,
+        run.suiteCounts.ui,
+        run.suiteCounts.api,
+      ])) / 10,
+    ) * 10,
+  );
+  const series = [
+    { key: "total", label: "Total" },
+    { key: "ui", label: "UI" },
+    { key: "api", label: "API" },
+  ];
+  const xForIndex = (index) =>
+    padding.left +
+    (values.length === 1
+      ? plotWidth / 2
+      : (index / (values.length - 1)) * plotWidth);
+  const yForValue = (value) =>
+    padding.top + ((maximum - value) / maximum) * plotHeight;
+  const gridValues = [0, maximum / 2, maximum];
+  const grid = gridValues
+    .map((value) => {
+      const y = yForValue(value);
+      return `<line class="chart-gridline" x1="${padding.left}" x2="${width - padding.right}" y1="${y}" y2="${y}" />
+        <text class="chart-label" x="${padding.left - 10}" y="${y + 4}" text-anchor="end">${value}</text>`;
+    })
+    .join("");
+  const lines = series
+    .map(({ key, label }) => {
+      const points = values.map((run, index) => ({
+        x: xForIndex(index),
+        y: yForValue(run.suiteCounts[key]),
+        count: run.suiteCounts[key],
+        run,
+      }));
+      const path = points
+        .map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`)
+        .join(" ");
+      return `<path class="volume-line ${key}" d="${path}" />
+        ${points
+          .map(
+            (point) => `<circle class="volume-point ${key}" cx="${point.x}" cy="${point.y}" r="3.5">
+              <title>Run #${point.run.number}: ${point.count} ${label} tests</title>
+            </circle>`,
+          )
+          .join("")}`;
+    })
+    .join("");
+  const labels = values
+    .map((run, index) => ({ run, index }))
+    .filter(
+      ({ index }) =>
+        values.length <= 7 ||
+        index % Math.ceil(values.length / 6) === 0 ||
+        index === values.length - 1,
+    )
+    .map(
+      ({ run, index }) =>
+        `<text class="chart-label" x="${xForIndex(index)}" y="${height - 7}" text-anchor="middle">#${run.number}</text>`,
+    )
+    .join("");
+
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.innerHTML = `${grid}${lines}${labels}`;
+}
+
 function renderRuns(runs) {
   const body = document.getElementById("runs-body");
   body.innerHTML = runs
     .slice(0, 8)
     .map((run) => {
       const status = run.counts.failed ? "Failed" : "Passed";
+      const suiteCounts = run.suiteCounts || {
+        total: run.total,
+        ui: null,
+        api: null,
+      };
+      const passed = run.counts.passed + run.counts.flaky;
       const runLink = run.url
         ? `<a href="${run.url}" target="_blank" rel="noopener">#${run.number} ↗</a>`
         : `#${run.number}`;
@@ -113,20 +204,17 @@ function renderRuns(runs) {
       <tr>
         <td>${runLink}</td>
         <td><span class="result-status ${run.counts.failed ? "failed" : ""}">${status}</span></td>
-        <td>${formatNumber(run.counts.passed)} / ${formatNumber(run.counts.flaky)} <span style="color:#a0aaa6">(${run.passRate}%)</span></td>
+        <td><strong>${formatNumber(suiteCounts.total)}</strong></td>
+        <td>${suiteCounts.ui === null ? "—" : formatNumber(suiteCounts.ui)}</td>
+        <td>${suiteCounts.api === null ? "—" : formatNumber(suiteCounts.api)}</td>
+        <td>${formatNumber(passed)} <span style="color:#a0aaa6">(${run.passRate}%)</span></td>
         <td>${formatNumber(run.counts.failed)}</td>
+        <td>${formatNumber(run.counts.skipped)}</td>
         <td>${formatDuration(run.durationMs)}</td>
-        <td><span class="branch-tag">${escapeHtml(run.branch)}</span></td>
         <td>${formatDate(run.timestamp)}</td>
       </tr>`;
     })
     .join("");
-}
-
-function escapeHtml(value) {
-  const element = document.createElement("span");
-  element.textContent = value;
-  return element.innerHTML;
 }
 
 function render() {
@@ -198,6 +286,7 @@ function render() {
     state.data.demo ? "Sample preview data" : "Live from GitHub Actions",
   );
   renderChart(runs);
+  renderVolumeChart(runs);
   renderRuns(runs);
 }
 

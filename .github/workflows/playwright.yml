@@ -56,6 +56,10 @@ jobs:
         if: always()
         run: node scripts/build-dashboard-data.cjs
 
+      - name: Publish GitHub Actions summary
+        if: always()
+        run: node scripts/write-github-summary.cjs
+
       - name: Upload Playwright reports
         if: always()
         uses: actions/upload-artifact@v4

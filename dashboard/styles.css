@@ -362,6 +362,85 @@ h1 {
   stroke-linejoin: round;
 }
 
+.volume-section {
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+
+.volume-heading {
+  align-items: center;
+}
+
+.volume-chart-wrap {
+  height: 210px;
+  margin-top: 18px;
+}
+
+.volume-legend {
+  gap: 14px;
+}
+
+.volume-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.volume-legend i {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.total-line {
+  background: var(--green-dark);
+}
+
+.ui-line {
+  background: #4c8fd7;
+}
+
+.api-line {
+  background: var(--amber);
+}
+
+.volume-line {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.volume-line.total {
+  stroke: var(--green-dark);
+}
+
+.volume-line.ui {
+  stroke: #4c8fd7;
+}
+
+.volume-line.api {
+  stroke: var(--amber);
+}
+
+.volume-point {
+  fill: white;
+  stroke-width: 2.5;
+}
+
+.volume-point.total {
+  stroke: var(--green-dark);
+}
+
+.volume-point.ui {
+  stroke: #4c8fd7;
+}
+
+.volume-point.api {
+  stroke: var(--amber);
+}
+
 .chart-area {
   fill: url("#area-gradient");
 }
@@ -601,6 +680,13 @@ footer {
 
   .breakdown-list {
     max-width: 260px;
+  }
+}
+
+@media (max-width: 560px) {
+  .volume-heading {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
 

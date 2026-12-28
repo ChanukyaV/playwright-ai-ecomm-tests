@@ -84,6 +84,7 @@ Per-sample transcripts and verdicts are attached to each test in the HTML report
 ## Automation trends dashboard
 
 The dependency-free dashboard in [dashboard/](dashboard) visualizes pass rate, duration, result distribution, and recent workflow runs. GitHub Actions carries forward the last 30 runs and deploys the dashboard to GitHub Pages.
+Each workflow run also adds a concise Total/UI/API and Passed/Failed/Skipped table to its GitHub Actions Job Summary.
 
 Preview it locally:
 

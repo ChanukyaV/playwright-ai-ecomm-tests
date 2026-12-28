@@ -105,6 +105,30 @@
                 No test run data yet.
               </div>
             </div>
+            <div class="volume-section">
+              <div class="panel-heading volume-heading">
+                <div>
+                  <p class="eyebrow">Test inventory trend</p>
+                  <h2>Total, UI, and API tests</h2>
+                </div>
+                <div class="legend volume-legend">
+                  <span><i class="total-line"></i>Total</span>
+                  <span><i class="ui-line"></i>UI</span>
+                  <span><i class="api-line"></i>API</span>
+                </div>
+              </div>
+              <div class="chart-wrap volume-chart-wrap">
+                <svg
+                  id="volume-chart"
+                  class="trend-chart"
+                  role="img"
+                  aria-label="Total, UI, and API test counts by test run"
+                ></svg>
+                <div id="volume-chart-empty" class="empty-state" hidden>
+                  Test inventory data is unavailable.
+                </div>
+              </div>
+            </div>
           </article>
 
           <article class="panel health-panel">
@@ -162,10 +186,13 @@
                 <tr>
                   <th>Run</th>
                   <th>Status</th>
-                  <th>Passed / flaky</th>
+                  <th>Total</th>
+                  <th>UI</th>
+                  <th>API</th>
+                  <th>Passed</th>
                   <th>Failed</th>
+                  <th>Skipped</th>
                   <th>Duration</th>
-                  <th>Branch</th>
                   <th>Completed</th>
                 </tr>
               </thead>

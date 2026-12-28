@@ -40,13 +40,23 @@ function classify(test) {
   return outcomes.length ? "passed" : "skipped";
 }
 
+function classifySuite(spec) {
+  const file = (spec.file || "").replaceAll("\\", "/").toLowerCase();
+  if (/(^|\/)api(\/|$)/.test(file)) return "api";
+  if (/(^|\/)ui(\/|$)/.test(file)) return "ui";
+  return "other";
+}
+
 function buildSummary(report) {
   const tests = (report.suites || []).flatMap((suite) => visitTests(suite));
   const counts = { passed: 0, failed: 0, flaky: 0, skipped: 0 };
+  const suiteCounts = { total: 0, ui: 0, api: 0, other: 0 };
   let durationMs = 0;
 
-  for (const { test } of tests) {
+  for (const { spec, test } of tests) {
     counts[classify(test)] += 1;
+    suiteCounts.total += 1;
+    suiteCounts[classifySuite(spec)] += 1;
     durationMs += (test.results || []).reduce(
       (total, result) => total + (result.duration || 0),
       0,
@@ -59,6 +69,7 @@ function buildSummary(report) {
 
   return {
     counts,
+    suiteCounts,
     total,
     passRate: executed ? Number(((passed / executed) * 100).toFixed(1)) : 0,
     durationMs: Math.round(durationMs),
@@ -70,7 +81,8 @@ if (!report)
   throw new Error(`Playwright JSON report not found at ${inputPath}`);
 
 const previous = readJson(previousPath);
-const existingRuns = previous?.runs?.length ? previous.runs : [];
+const existingRuns =
+  !previous?.demo && previous?.runs?.length ? previous.runs : [];
 const runId = process.env.GITHUB_RUN_ID || `local-${Date.now()}`;
 const runNumber =
   Number(process.env.GITHUB_RUN_NUMBER) || existingRuns.length + 1;
