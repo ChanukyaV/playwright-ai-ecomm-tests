@@ -104,8 +104,13 @@ if (!report)
   throw new Error(`Playwright JSON report not found at ${inputPath}`);
 
 const previous = readJson(previousPath);
-const existingRuns =
-  !previous?.demo && previous?.runs?.length ? previous.runs : [];
+const checkedIn = outputPath === previousPath ? null : readJson(outputPath);
+const existingRuns = [
+  ...(previous?.demo ? [] : previous?.runs || []),
+  ...(checkedIn?.demo ? [] : checkedIn?.runs || []),
+].filter(
+  (run, index, runs) => runs.findIndex((item) => item.id === run.id) === index,
+);
 const runId = process.env.GITHUB_RUN_ID || `local-${Date.now()}`;
 const runNumber =
   Number(process.env.GITHUB_RUN_NUMBER) || existingRuns.length + 1;
@@ -128,10 +133,9 @@ const run = {
   ...summary,
 };
 
-const runs = [run, ...existingRuns.filter((item) => item.id !== run.id)].slice(
-  0,
-  30,
-);
+const runs = [run, ...existingRuns.filter((item) => item.id !== run.id)]
+  .sort((a, b) => b.number - a.number)
+  .slice(0, 30);
 const payload = {
   generatedAt: new Date().toISOString(),
   repository,

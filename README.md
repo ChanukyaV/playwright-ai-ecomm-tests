@@ -92,9 +92,9 @@ Preview it locally:
 npm run dashboard:preview
 ```
 
-Then open <http://127.0.0.1:4173>. The checked-in history contains clearly marked local sample data; the first workflow deployment replaces it with real Playwright results.
+Then open <http://127.0.0.1:4173>. The checked-in history provides a recovery snapshot; each workflow run merges it with the currently published history before deployment.
 
-To enable publishing, open **Settings → Pages** in the GitHub repository and select **GitHub Actions** as the build and deployment source. The existing workflow publishes on pushes to the default branch and manual runs.
+To enable publishing, open **Settings → Pages** in the GitHub repository and select **GitHub Actions** as the build and deployment source. The existing workflow publishes on pushes to the default branch, scheduled runs, and manual runs.
 
 ## API Performance Tests (k6)
 

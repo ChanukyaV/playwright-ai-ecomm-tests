@@ -48,8 +48,11 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          repository="${GITHUB_REPOSITORY#*/}"
           curl --fail --silent --show-error --location \
-            "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/history.json" \
+            --retry 5 --retry-delay 2 --retry-all-errors \
+            "https://${owner}.github.io/${repository}/data/history.json?run=${GITHUB_RUN_ID}" \
             --output dashboard/data/previous-history.json
 
       - name: Build dashboard data
