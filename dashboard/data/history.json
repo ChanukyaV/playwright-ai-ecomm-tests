@@ -26,6 +26,11 @@
         "ui": 31,
         "api": 17,
         "other": 0
+      },
+      "suitePassRates": {
+        "total": 100,
+        "ui": 100,
+        "api": 100
       }
     },
     {
@@ -51,6 +56,11 @@
         "ui": 30,
         "api": 18,
         "other": 0
+      },
+      "suitePassRates": {
+        "total": 97.9,
+        "ui": 96.8,
+        "api": 100
       }
     },
     {
@@ -76,6 +86,11 @@
         "ui": 29,
         "api": 19,
         "other": 0
+      },
+      "suitePassRates": {
+        "total": 100,
+        "ui": 100,
+        "api": 100
       }
     },
     {
@@ -101,6 +116,11 @@
         "ui": 30,
         "api": 18,
         "other": 0
+      },
+      "suitePassRates": {
+        "total": 100,
+        "ui": 100,
+        "api": 100
       }
     },
     {
@@ -126,6 +146,11 @@
         "ui": 31,
         "api": 17,
         "other": 0
+      },
+      "suitePassRates": {
+        "total": 95.7,
+        "ui": 93.5,
+        "api": 100
       }
     },
     {
@@ -151,6 +176,11 @@
         "ui": 30,
         "api": 18,
         "other": 0
+      },
+      "suitePassRates": {
+        "total": 100,
+        "ui": 100,
+        "api": 100
       }
     },
     {
@@ -176,6 +206,11 @@
         "ui": 28,
         "api": 20,
         "other": 0
+      },
+      "suitePassRates": {
+        "total": 97.9,
+        "ui": 96.6,
+        "api": 100
       }
     },
     {
@@ -201,6 +236,11 @@
         "ui": 29,
         "api": 19,
         "other": 0
+      },
+      "suitePassRates": {
+        "total": 100,
+        "ui": 100,
+        "api": 100
       }
     },
     {
@@ -226,6 +266,11 @@
         "ui": 30,
         "api": 18,
         "other": 0
+      },
+      "suitePassRates": {
+        "total": 95.7,
+        "ui": 93.5,
+        "api": 100
       }
     },
     {
@@ -251,6 +296,11 @@
         "ui": 31,
         "api": 17,
         "other": 0
+      },
+      "suitePassRates": {
+        "total": 97.9,
+        "ui": 96.7,
+        "api": 100
       }
     },
     {
@@ -276,6 +326,11 @@
         "ui": 29,
         "api": 19,
         "other": 0
+      },
+      "suitePassRates": {
+        "total": 100,
+        "ui": 100,
+        "api": 100
       }
     },
     {
@@ -301,6 +356,11 @@
         "ui": 30,
         "api": 18,
         "other": 0
+      },
+      "suitePassRates": {
+        "total": 93.6,
+        "ui": 93.3,
+        "api": 94.4
       }
     },
     {
@@ -326,6 +386,11 @@
         "ui": 28,
         "api": 20,
         "other": 0
+      },
+      "suitePassRates": {
+        "total": 100,
+        "ui": 100,
+        "api": 100
       }
     },
     {
@@ -351,6 +416,11 @@
         "ui": 29,
         "api": 19,
         "other": 0
+      },
+      "suitePassRates": {
+        "total": 97.9,
+        "ui": 96.6,
+        "api": 100
       }
     }
   ]

@@ -92,7 +92,11 @@
                 <p class="eyebrow">Reliability trend</p>
                 <h2>Pass rate over time</h2>
               </div>
-              <div class="legend"><span class="legend-dot"></span> Passed</div>
+              <div class="legend pass-rate-legend">
+                <span><i class="total-line"></i>Total</span>
+                <span><i class="ui-line"></i>UI</span>
+                <span><i class="api-line"></i>API</span>
+              </div>
             </div>
             <div class="chart-wrap">
               <svg
@@ -103,30 +107,6 @@
               ></svg>
               <div id="chart-empty" class="empty-state" hidden>
                 No test run data yet.
-              </div>
-            </div>
-            <div class="volume-section">
-              <div class="panel-heading volume-heading">
-                <div>
-                  <p class="eyebrow">Test inventory trend</p>
-                  <h2>Total, UI, and API tests</h2>
-                </div>
-                <div class="legend volume-legend">
-                  <span><i class="total-line"></i>Total</span>
-                  <span><i class="ui-line"></i>UI</span>
-                  <span><i class="api-line"></i>API</span>
-                </div>
-              </div>
-              <div class="chart-wrap volume-chart-wrap">
-                <svg
-                  id="volume-chart"
-                  class="trend-chart"
-                  role="img"
-                  aria-label="Total, UI, and API test counts by test run"
-                ></svg>
-                <div id="volume-chart-empty" class="empty-state" hidden>
-                  Test inventory data is unavailable.
-                </div>
               </div>
             </div>
           </article>

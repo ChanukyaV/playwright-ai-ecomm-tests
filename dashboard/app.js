@@ -42,19 +42,38 @@ function renderChart(runs) {
   const plotWidth = width - padding.left - padding.right;
   const plotHeight = height - padding.top - padding.bottom;
   const values = [...runs].reverse();
-  const points = values.map((run, index) => ({
-    x:
-      padding.left +
-      (values.length === 1
-        ? plotWidth / 2
-        : (index / (values.length - 1)) * plotWidth),
-    y: padding.top + ((100 - run.passRate) / 100) * plotHeight,
-    run,
+  const xForIndex = (index) =>
+    padding.left +
+    (values.length === 1
+      ? plotWidth / 2
+      : (index / (values.length - 1)) * plotWidth);
+  const yForValue = (value) =>
+    padding.top + ((100 - value) / 100) * plotHeight;
+  const series = [
+    {
+      key: "total",
+      label: "Total",
+      value: (run) => run.suitePassRates?.total ?? run.passRate,
+    },
+    { key: "ui", label: "UI", value: (run) => run.suitePassRates?.ui },
+    { key: "api", label: "API", value: (run) => run.suitePassRates?.api },
+  ].map(({ key, label, value }) => ({
+    key,
+    label,
+    points: values.flatMap((run, index) => {
+      const passRate = value(run);
+      return passRate === null || passRate === undefined
+        ? []
+        : [
+            {
+              x: xForIndex(index),
+              y: yForValue(passRate),
+              passRate,
+              run,
+            },
+          ];
+    }),
   }));
-  const path = points
-    .map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`)
-    .join(" ");
-  const area = `${path} L ${points.at(-1).x} ${padding.top + plotHeight} L ${points[0].x} ${padding.top + plotHeight} Z`;
   const grid = [0, 50, 75, 100]
     .map((value) => {
       const y = padding.top + ((100 - value) / 100) * plotHeight;
@@ -62,7 +81,11 @@ function renderChart(runs) {
         <text class="chart-label" x="${padding.left - 10}" y="${y + 4}" text-anchor="end">${value}%</text>`;
     })
     .join("");
-  const labels = points
+  const labelPoints = values.map((run, index) => ({
+    x: xForIndex(index),
+    run,
+  }));
+  const labels = labelPoints
     .filter(
       (_, index) =>
         values.length <= 7 ||
@@ -73,6 +96,30 @@ function renderChart(runs) {
       (point) =>
         `<text class="chart-label" x="${point.x}" y="${height - 7}" text-anchor="middle">#${point.run.number}</text>`,
     )
+    .join("");
+  const totalPoints = series[0].points;
+  const totalPath = totalPoints
+    .map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`)
+    .join(" ");
+  const area = totalPoints.length
+    ? `${totalPath} L ${totalPoints.at(-1).x} ${padding.top + plotHeight} L ${totalPoints[0].x} ${padding.top + plotHeight} Z`
+    : "";
+  const lines = series
+    .map(({ key, label, points }) => {
+      if (!points.length) return "";
+      const path = points
+        .map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`)
+        .join(" ");
+      return `<path class="pass-rate-line ${key}" d="${path}" />
+        ${points
+          .map(
+            (point, index) =>
+              `<circle class="pass-rate-point ${key}" cx="${point.x}" cy="${point.y}" r="${index === points.length - 1 ? 5 : 3.5}">
+                <title>Run #${point.run.number}: ${point.passRate.toFixed(1)}% ${label} passed</title>
+              </circle>`,
+          )
+          .join("")}`;
+    })
     .join("");
 
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
@@ -85,104 +132,9 @@ function renderChart(runs) {
     </defs>
     ${grid}
     <path class="chart-area" d="${area}" />
-    <path class="chart-line" d="${path}" />
-    ${points
-      .map(
-        (
-          point,
-          index,
-        ) => `<circle class="chart-point ${index === points.length - 1 ? "latest" : ""}" cx="${point.x}" cy="${point.y}" r="${index === points.length - 1 ? 6 : 4}">
-      <title>Run #${point.run.number}: ${point.run.passRate}% passed</title>
-    </circle>`,
-      )
-      .join("")}
+    ${lines}
     ${labels}
   `;
-}
-
-function renderVolumeChart(runs) {
-  const svg = document.getElementById("volume-chart");
-  const empty = document.getElementById("volume-chart-empty");
-  const values = [...runs].reverse().filter((run) => run.suiteCounts);
-  if (!values.length) {
-    svg.replaceChildren();
-    empty.hidden = false;
-    return;
-  }
-
-  empty.hidden = true;
-  const width = 720;
-  const height = 210;
-  const padding = { top: 18, right: 16, bottom: 32, left: 38 };
-  const plotWidth = width - padding.left - padding.right;
-  const plotHeight = height - padding.top - padding.bottom;
-  const maximum = Math.max(
-    10,
-    Math.ceil(
-      Math.max(...values.flatMap((run) => [
-        run.suiteCounts.total,
-        run.suiteCounts.ui,
-        run.suiteCounts.api,
-      ])) / 10,
-    ) * 10,
-  );
-  const series = [
-    { key: "total", label: "Total" },
-    { key: "ui", label: "UI" },
-    { key: "api", label: "API" },
-  ];
-  const xForIndex = (index) =>
-    padding.left +
-    (values.length === 1
-      ? plotWidth / 2
-      : (index / (values.length - 1)) * plotWidth);
-  const yForValue = (value) =>
-    padding.top + ((maximum - value) / maximum) * plotHeight;
-  const gridValues = [0, maximum / 2, maximum];
-  const grid = gridValues
-    .map((value) => {
-      const y = yForValue(value);
-      return `<line class="chart-gridline" x1="${padding.left}" x2="${width - padding.right}" y1="${y}" y2="${y}" />
-        <text class="chart-label" x="${padding.left - 10}" y="${y + 4}" text-anchor="end">${value}</text>`;
-    })
-    .join("");
-  const lines = series
-    .map(({ key, label }) => {
-      const points = values.map((run, index) => ({
-        x: xForIndex(index),
-        y: yForValue(run.suiteCounts[key]),
-        count: run.suiteCounts[key],
-        run,
-      }));
-      const path = points
-        .map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`)
-        .join(" ");
-      return `<path class="volume-line ${key}" d="${path}" />
-        ${points
-          .map(
-            (point) => `<circle class="volume-point ${key}" cx="${point.x}" cy="${point.y}" r="3.5">
-              <title>Run #${point.run.number}: ${point.count} ${label} tests</title>
-            </circle>`,
-          )
-          .join("")}`;
-    })
-    .join("");
-  const labels = values
-    .map((run, index) => ({ run, index }))
-    .filter(
-      ({ index }) =>
-        values.length <= 7 ||
-        index % Math.ceil(values.length / 6) === 0 ||
-        index === values.length - 1,
-    )
-    .map(
-      ({ run, index }) =>
-        `<text class="chart-label" x="${xForIndex(index)}" y="${height - 7}" text-anchor="middle">#${run.number}</text>`,
-    )
-    .join("");
-
-  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  svg.innerHTML = `${grid}${lines}${labels}`;
 }
 
 function renderRuns(runs) {
@@ -286,7 +238,6 @@ function render() {
     state.data.demo ? "Sample preview data" : "Live from GitHub Actions",
   );
   renderChart(runs);
-  renderVolumeChart(runs);
   renderRuns(runs);
 }
 

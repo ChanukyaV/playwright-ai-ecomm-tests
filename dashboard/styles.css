@@ -362,32 +362,17 @@ h1 {
   stroke-linejoin: round;
 }
 
-.volume-section {
-  margin-top: 22px;
-  padding-top: 22px;
-  border-top: 1px solid var(--line);
-}
-
-.volume-heading {
-  align-items: center;
-}
-
-.volume-chart-wrap {
-  height: 210px;
-  margin-top: 18px;
-}
-
-.volume-legend {
+.pass-rate-legend {
   gap: 14px;
 }
 
-.volume-legend span {
+.pass-rate-legend span {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-.volume-legend i {
+.pass-rate-legend i {
   width: 16px;
   height: 3px;
   border-radius: 2px;
@@ -405,39 +390,39 @@ h1 {
   background: var(--amber);
 }
 
-.volume-line {
+.pass-rate-line {
   fill: none;
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.volume-line.total {
+.pass-rate-line.total {
   stroke: var(--green-dark);
 }
 
-.volume-line.ui {
+.pass-rate-line.ui {
   stroke: #4c8fd7;
 }
 
-.volume-line.api {
+.pass-rate-line.api {
   stroke: var(--amber);
 }
 
-.volume-point {
+.pass-rate-point {
   fill: white;
   stroke-width: 2.5;
 }
 
-.volume-point.total {
+.pass-rate-point.total {
   stroke: var(--green-dark);
 }
 
-.volume-point.ui {
+.pass-rate-point.ui {
   stroke: #4c8fd7;
 }
 
-.volume-point.api {
+.pass-rate-point.api {
   stroke: var(--amber);
 }
 
@@ -684,7 +669,7 @@ footer {
 }
 
 @media (max-width: 560px) {
-  .volume-heading {
+  .trend-panel > .panel-heading {
     align-items: flex-start;
     flex-direction: column;
   }

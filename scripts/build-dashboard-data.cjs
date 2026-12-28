@@ -51,12 +51,23 @@ function buildSummary(report) {
   const tests = (report.suites || []).flatMap((suite) => visitTests(suite));
   const counts = { passed: 0, failed: 0, flaky: 0, skipped: 0 };
   const suiteCounts = { total: 0, ui: 0, api: 0, other: 0 };
+  const suiteOutcomes = {
+    ui: { passed: 0, failed: 0, skipped: 0 },
+    api: { passed: 0, failed: 0, skipped: 0 },
+  };
   let durationMs = 0;
 
   for (const { spec, test } of tests) {
-    counts[classify(test)] += 1;
+    const outcome = classify(test);
+    const suite = classifySuite(spec);
+    counts[outcome] += 1;
     suiteCounts.total += 1;
-    suiteCounts[classifySuite(spec)] += 1;
+    suiteCounts[suite] += 1;
+    if (suiteOutcomes[suite]) {
+      suiteOutcomes[suite][
+        outcome === "flaky" ? "passed" : outcome
+      ] += 1;
+    }
     durationMs += (test.results || []).reduce(
       (total, result) => total + (result.duration || 0),
       0,
@@ -66,12 +77,24 @@ function buildSummary(report) {
   const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
   const executed = total - counts.skipped;
   const passed = counts.passed + counts.flaky;
+  const calculatePassRate = ({ passed, failed }) => {
+    const executed = passed + failed;
+    return executed ? Number(((passed / executed) * 100).toFixed(1)) : null;
+  };
+  const passRate = executed
+    ? Number(((passed / executed) * 100).toFixed(1))
+    : 0;
 
   return {
     counts,
     suiteCounts,
+    suitePassRates: {
+      total: passRate,
+      ui: calculatePassRate(suiteOutcomes.ui),
+      api: calculatePassRate(suiteOutcomes.api),
+    },
     total,
-    passRate: executed ? Number(((passed / executed) * 100).toFixed(1)) : 0,
+    passRate,
     durationMs: Math.round(durationMs),
   };
 }
