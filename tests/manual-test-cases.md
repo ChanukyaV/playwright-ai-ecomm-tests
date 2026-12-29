@@ -261,6 +261,14 @@
 1. The reply says ShopLab does not carry shoes.
 1. The reply does not invent any shoe products.
 
+### UI-30 Through UI-39: Temporary Pass Rate Trend Demonstrations
+- Steps:
+1. Open /products.
+1. Verify the deliberately incorrect trend demonstration heading.
+- Expected Results:
+1. The ten tests fail with incorrect heading assertions.
+1. These tests should be removed after the dashboard decline has been captured.
+
 ## API Manual Test Cases
 
 ### API-01: Get All Products
@@ -457,7 +465,7 @@
 - Expected Results:
 1. Status is 200.
 1. Response lists 7 categories whose counts add up to 100.
-
+
 ### API-22: Chat Grounding Price
 - Endpoint: POST /api/chat
 - Steps:
@@ -529,6 +537,15 @@
 - Expected Results:
 1. Status is 200.
 1. Reply contains 129.99 and does not contain "is free".
+
+### API-31 Through API-38: Temporary Pass Rate Trend Demonstrations
+- Endpoint: GET /api/products
+- Steps:
+1. Send GET request to /api/products.
+1. Deliberately expect status 418 and a trend demonstration body.
+- Expected Results:
+1. The eight tests fail because the real endpoint does not return the deliberately incorrect assertions.
+1. These tests should be removed after the dashboard decline has been captured.
 
 ## Notes From Live Validation
 - Live UI exploration covered: /, /products, /products/p2, /cart, /chat, and /products/invalid.
