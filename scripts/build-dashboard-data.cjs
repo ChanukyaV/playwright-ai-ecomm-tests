@@ -31,13 +31,12 @@ function visitTests(suite, tests = []) {
   return tests;
 }
 
+// The JSON report puts the outcome on the test; results[].status is "passed", "failed", "timedOut", etc.
 function classify(test) {
-  if (test.status === "flaky" || test.outcome === "flaky") return "flaky";
-  const outcomes = test.results || [];
-  if (outcomes.some((result) => result.status === "skipped")) return "skipped";
-  if (outcomes.some((result) => result.status === "unexpected"))
-    return "failed";
-  return outcomes.length ? "passed" : "skipped";
+  if (test.status === "unexpected") return "failed";
+  if (test.status === "flaky") return "flaky";
+  if (test.status === "skipped") return "skipped";
+  return "passed";
 }
 
 function classifySuite(spec) {
@@ -105,9 +104,10 @@ if (!report)
 
 const previous = readJson(previousPath);
 const checkedIn = outputPath === previousPath ? null : readJson(outputPath);
+// Checked-in entries come first so corrections to a run override the published copy.
 const existingRuns = [
-  ...(previous?.demo ? [] : previous?.runs || []),
   ...(checkedIn?.demo ? [] : checkedIn?.runs || []),
+  ...(previous?.demo ? [] : previous?.runs || []),
 ].filter(
   (run, index, runs) => runs.findIndex((item) => item.id === run.id) === index,
 );

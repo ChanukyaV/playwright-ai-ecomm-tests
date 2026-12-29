@@ -6,6 +6,7 @@ const { baseUrl } = config.environments[env];
 
 export default defineConfig({
   testDir: './tests',
+  workers: 10,
   use: {
     baseURL: baseUrl,
     trace: 'on-first-retry',

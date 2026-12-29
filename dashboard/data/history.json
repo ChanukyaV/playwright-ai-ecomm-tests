@@ -1,20 +1,50 @@
 {
-  "generatedAt": "2026-12-28T09:28:16.239Z",
+  "generatedAt": "2026-12-29T04:46:10.025Z",
   "repository": "ChanukyaV/playwright-ai-ecomm-tests",
   "demo": false,
   "runs": [
     {
-      "id": "52265822202",
-      "number": 44,
-      "timestamp": "2026-12-28T09:28:16.238Z",
+      "id": "52449903366",
+      "number": 47,
+      "timestamp": "2026-12-29T04:38:39.121Z",
       "branch": "main",
-      "commit": "817f170",
+      "commit": "55185e5",
       "actor": "ChanukyaV",
       "event": "push",
-      "url": "https://github.com/ChanukyaV/playwright-ai-ecomm-tests/actions/runs/52265822202",
+      "url": "https://github.com/ChanukyaV/playwright-ai-ecomm-tests/actions/runs/52449903366",
       "counts": {
-        "passed": 48,
-        "failed": 0,
+        "passed": 45,
+        "failed": 21,
+        "flaky": 0,
+        "skipped": 1
+      },
+      "suiteCounts": {
+        "total": 67,
+        "ui": 29,
+        "api": 38,
+        "other": 0
+      },
+      "suitePassRates": {
+        "total": 68.2,
+        "ui": 55.2,
+        "api": 78.4
+      },
+      "total": 67,
+      "passRate": 68.2,
+      "durationMs": 194208
+    },
+    {
+      "id": "52445797286",
+      "number": 46,
+      "timestamp": "2026-12-29T04:06:13.068Z",
+      "branch": "main",
+      "commit": "c2e023d",
+      "actor": "ChanukyaV",
+      "event": "schedule",
+      "url": "https://github.com/ChanukyaV/playwright-ai-ecomm-tests/actions/runs/52445797286",
+      "counts": {
+        "passed": 44,
+        "failed": 4,
         "flaky": 0,
         "skipped": 1
       },
@@ -25,12 +55,72 @@
         "other": 0
       },
       "suitePassRates": {
-        "total": 100,
-        "ui": 100,
+        "total": 91.7,
+        "ui": 78.9,
         "api": 100
       },
       "total": 49,
-      "passRate": 100,
+      "passRate": 91.7,
+      "durationMs": 124676
+    },
+    {
+      "id": "52282588162",
+      "number": 45,
+      "timestamp": "2026-12-28T11:13:18.809Z",
+      "branch": "main",
+      "commit": "c2e023d",
+      "actor": "ChanukyaV",
+      "event": "push",
+      "url": "https://github.com/ChanukyaV/playwright-ai-ecomm-tests/actions/runs/52282588162",
+      "counts": {
+        "passed": 44,
+        "failed": 4,
+        "flaky": 0,
+        "skipped": 1
+      },
+      "suiteCounts": {
+        "total": 49,
+        "ui": 19,
+        "api": 30,
+        "other": 0
+      },
+      "suitePassRates": {
+        "total": 91.7,
+        "ui": 78.9,
+        "api": 100
+      },
+      "total": 49,
+      "passRate": 91.7,
+      "durationMs": 126991
+    },
+    {
+      "id": "52265822202",
+      "number": 44,
+      "timestamp": "2026-12-28T09:28:16.238Z",
+      "branch": "main",
+      "commit": "817f170",
+      "actor": "ChanukyaV",
+      "event": "push",
+      "url": "https://github.com/ChanukyaV/playwright-ai-ecomm-tests/actions/runs/52265822202",
+      "counts": {
+        "passed": 44,
+        "failed": 4,
+        "flaky": 0,
+        "skipped": 1
+      },
+      "suiteCounts": {
+        "total": 49,
+        "ui": 19,
+        "api": 30,
+        "other": 0
+      },
+      "suitePassRates": {
+        "total": 91.7,
+        "ui": 78.9,
+        "api": 100
+      },
+      "total": 49,
+      "passRate": 91.7,
       "durationMs": 119707
     },
     {
@@ -43,8 +133,8 @@
       "event": "push",
       "url": "https://github.com/ChanukyaV/playwright-ai-ecomm-tests/actions/runs/52252642503",
       "counts": {
-        "passed": 43,
-        "failed": 0,
+        "passed": 39,
+        "failed": 4,
         "flaky": 0,
         "skipped": 6
       },
@@ -55,12 +145,12 @@
         "other": 0
       },
       "suitePassRates": {
-        "total": 100,
-        "ui": 100,
+        "total": 90.7,
+        "ui": 78.9,
         "api": 100
       },
       "total": 49,
-      "passRate": 100,
+      "passRate": 90.7,
       "durationMs": 105211
     }
   ]
