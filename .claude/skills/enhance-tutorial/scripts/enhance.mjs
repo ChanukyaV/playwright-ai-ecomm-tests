@@ -210,12 +210,20 @@ function load(p) {
     span(z, "zoom", 3); const cam = camAt(e.webcam, z.start);
     if (moves.some((m) => m > z.start - 0.5 && m < z.end + 0.5)) E(`zoom at ${fmt(z.start)}: the webcam moves during it`);
     if (!box(z.box, `zoom at ${fmt(z.start)}`)) return;
-    const s = clamp(z.scale || Math.min(1 / (z.box.w * 1.12), 1 / (z.box.h * 1.12)), 1.15, MAX_SCALE), k = 1 - 1 / s;
-    // (fx,fy) is the point that stays still.
-    const fx = clamp((z.box.x + z.box.w / 2 - 1 / (2 * s)) / k, 0, 1), fy = clamp((z.box.y + z.box.h / 2 - 1 / (2 * s)) / k, 0, 1);
-    const ox = fx * k, oy = fy * k, v = { x: (z.box.x - ox) * s, y: (z.box.y - oy) * s, w: z.box.w * s, h: z.box.h * s };
+    let s = clamp(z.scale || Math.min(1 / (z.box.w * 1.12), 1 / (z.box.h * 1.12)), 1.15, MAX_SCALE), ox, oy, v;
+    const view = () => ({ x: (z.box.x - ox) * s, y: (z.box.y - oy) * s, w: z.box.w * s, h: z.box.h * s });
+    const covered = () => cam && v.x < cam.x + cam.w && v.x + v.w > cam.x && v.y < cam.y + cam.h && v.y + v.h > cam.y;
+    const centre = () => { const k = 1 - 1 / s; ox = clamp(z.box.x + z.box.w / 2 - 1 / (2 * s), 0, k); oy = clamp(z.box.y + z.box.h / 2 - 1 / (2 * s), 0, k); v = view(); };
+    centre();
+    if (covered()) { // slide the target beside the webcam, zooming a little less if it would not fit there
+      const right = cam.x + cam.w / 2 > 0.5, room = (right ? cam.x : 1 - cam.x - cam.w) - 0.02;
+      s = Math.max(1.15, Math.min(s, room / z.box.w)); centre();
+      if (covered()) { ox = clamp(right ? z.box.x + z.box.w - (cam.x - 0.01) / s : z.box.x - (cam.x + cam.w + 0.01) / s, 0, 1 - 1 / s); v = view(); }
+    }
+    // (fx,fy) is the point that stays still while the zoom moves.
+    const fx = ox / (1 - 1 / s), fy = oy / (1 - 1 / s);
     if (v.x < -0.01 || v.y < -0.01 || v.x + v.w > 1.01 || v.y + v.h > 1.01) K(`zoom at ${fmt(z.start)}: part of the target leaves the frame at ${s.toFixed(2)}x; use a smaller scale`);
-    if (cam && v.x < cam.x + cam.w && v.x + v.w > cam.x && v.y < cam.y + cam.h && v.y + v.h > cam.y) K(`zoom at ${fmt(z.start)}: webcam covers part of the target`);
+    if (covered()) K(`zoom at ${fmt(z.start)}: webcam covers part of the target`);
     Object.assign(z, { s, fx, fy });
   });
   e.highlights.forEach((h) => { span(h, "highlight", 1.5); box(h.box, `highlight at ${fmt(h.start)}`); if (moves.some((m) => m > h.start && m < h.end)) E(`highlight at ${fmt(h.start)}: the webcam moves during it`); });
