@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[{"id":"t1","type":"string","label":"Takeaway 1","default":"First takeaway"},{"id":"t2","type":"string","label":"Takeaway 2","default":"Second takeaway"},{"id":"t3","type":"string","label":"Takeaway 3","default":""},{"id":"channel","type":"string","label":"Channel","default":"Chanukya AI"}]'>
+<head>
+<meta charset="UTF-8" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0a1224; }
+  #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #0a1224; font-family: "Inter", sans-serif; color: #f4f8ff; }
+  #left { position: absolute; left: 130px; top: 0; width: 780px; height: 1080px; display: flex; flex-direction: column; justify-content: center; }
+  #head { font-size: 64px; font-weight: 800; letter-spacing: -0.025em; margin-bottom: 52px; }
+  .item { border-left: 6px solid #22d3ee; padding: 4px 0 4px 30px; margin-bottom: 40px; font-size: 40px; line-height: 1.3; font-weight: 500; color: #dbe6f7; }
+  /* Empty frames: YouTube's own end-screen elements are placed over these in YouTube Studio. */
+  #next { position: absolute; left: 1010px; top: 190px; width: 780px; height: 439px; border: 3px solid #2b4068; border-radius: 14px; background: #101c36; }
+  #nextlabel { position: absolute; left: 1010px; top: 126px; font-size: 34px; font-weight: 600; color: #b8c7e0; }
+  #sub { position: absolute; left: 1010px; top: 700px; width: 210px; height: 210px; border: 3px solid #22d3ee; border-radius: 50%; background: #101c36; }
+  #subcopy { position: absolute; left: 1262px; top: 700px; width: 530px; height: 210px; display: flex; flex-direction: column; justify-content: center; }
+  #channel { font-size: 48px; font-weight: 700; }
+  #subline { font-size: 32px; color: #b8c7e0; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="12" data-width="1920" data-height="1080">
+  <div id="scene" class="clip" data-start="0" data-duration="12" data-track-index="0">
+    <div id="left">
+      <div id="head">Key takeaways</div>
+      <div class="item" id="i1" data-var-text="t1">First takeaway</div>
+      <div class="item" id="i2" data-var-text="t2">Second takeaway</div>
+      <div class="item" id="i3" data-var-text="t3"></div>
+    </div>
+    <div id="right">
+      <div id="nextlabel">Watch next</div>
+      <div id="next"></div>
+      <div id="sub"></div>
+      <div id="subcopy"><div id="channel" data-var-text="channel">Chanukya AI</div><div id="subline">Subscribe for the next tutorial</div></div>
+    </div>
+  </div>
+</div>
+<script>
+  window.__timelines = window.__timelines || {};
+  const v = window.__hyperframes ? window.__hyperframes.getVariables() : {};
+  if (!v.t3) document.getElementById("i3").style.display = "none";
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo("#head", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, 0.1);
+  ["#i1", "#i2", "#i3"].forEach((s, i) => tl.fromTo(s, { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.5, ease: "power4.out" }, 0.4 + i * 0.35));
+  tl.fromTo("#right", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 0.6);
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

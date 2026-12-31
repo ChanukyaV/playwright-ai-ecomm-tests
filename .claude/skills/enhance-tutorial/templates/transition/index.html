@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[{"id":"number","type":"string","label":"Number","default":"01"},{"id":"title","type":"string","label":"Topic","default":"Next topic"}]'>
+<head>
+<meta charset="UTF-8" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
+  #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: "Inter", sans-serif; color: #f4f8ff; }
+  #edge, #panel { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  #edge { background: #22d3ee; }
+  #panel { background: #0a1224; }
+  #copy { position: absolute; left: 180px; top: 0; width: 1560px; height: 1080px; display: flex; align-items: center; gap: 56px; }
+  #number { font-size: 150px; font-weight: 800; color: #22d3ee; letter-spacing: -0.04em; }
+  #title { font-size: 88px; line-height: 1.1; font-weight: 700; letter-spacing: -0.025em; text-wrap: balance; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="1.6" data-width="1920" data-height="1080">
+  <div id="scene" class="clip" data-start="0" data-duration="1.6" data-track-index="0" data-layout-allow-overflow>
+    <div id="edge"></div>
+    <div id="panel"><div id="copy">
+      <div id="number" data-var-text="number">01</div>
+      <div id="title" data-var-text="title">Next topic</div>
+    </div></div>
+  </div>
+</div>
+<script>
+  window.__timelines = window.__timelines || {};
+  const tl = gsap.timeline({ paused: true });
+  // Covers the whole frame from 0.38 s to 1.2 s; the recording keeps running underneath.
+  tl.fromTo("#edge", { x: -1930 }, { x: 0, duration: 0.32, ease: "power2.inOut" }, 0);
+  tl.fromTo("#panel", { x: -1930 }, { x: 0, duration: 0.32, ease: "power2.inOut" }, 0.06);
+  tl.fromTo("#copy", { opacity: 0, x: -50 }, { opacity: 1, x: 0, duration: 0.3, ease: "power4.out" }, 0.24);
+  tl.to("#panel", { x: 1930, duration: 0.32, ease: "power2.inOut" }, 1.2);
+  tl.to("#edge", { x: 1930, duration: 0.32, ease: "power2.inOut" }, 1.26);
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>
