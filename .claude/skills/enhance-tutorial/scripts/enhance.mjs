@@ -12,7 +12,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATES = path.join(HERE, "..", "templates");
 const HF = "hyperframes@0.10.84";
 const CHANNEL = "Chanukya AI";
-const TRANSITION = 1.6, EASE = 0.8, MAX_SCALE = 1.6, STATIC_MIN = 15;
+// A transition covers TRANSITION seconds of the recording and holds the recording still for HOLD seconds under the slide.
+// The template lasts TRANSITION + HOLD.
+const TRANSITION = 1.6, HOLD = 1, EASE = 0.8, MAX_SCALE = 1.6, STATIC_MIN = 15;
 const MODELS = path.join(os.homedir(), ".cache", "whisper");
 
 const [cmd, videoArg, ...rest] = process.argv.slice(2);
@@ -203,7 +205,7 @@ function load(p) {
     span(t, "transition", 1);
     if (an) {
       const best = an.pauses.filter((x) => x.end - x.start >= 0.5).map((x) => (x.start + x.end) / 2).sort((a, b) => Math.abs(a - t.at) - Math.abs(b - t.at))[0];
-      if (!an.pauses.some((x) => t.at >= x.start && t.at <= x.end)) K(`transition "${t.title}" at ${fmt(t.at)} is over speech` + (best !== undefined ? `; nearest pause ${best.toFixed(2)}` : ""));
+      if (!an.pauses.some((x) => t.at >= x.start && t.at <= x.end)) E(`transition "${t.title}" at ${fmt(t.at)} is over speech, and the recording is held there` + (best !== undefined ? `; nearest pause ${best.toFixed(2)}` : ""));
     }
   });
   e.zooms.forEach((z) => {
@@ -324,6 +326,8 @@ function graph(e, p, s, n, { zoom, trans, still } = {}) {
       g += `,split[m][c];[c]crop=${cw}:${ch}:${cx}:${cy}[cam];[m]${fx.join(",")}[z];[z][cam]overlay=${cx}:${cy}`;
     } else g += "," + fx.join(",");
   }
+  // Repeat the frame at the middle of the transition, while the slide covers the screen.
+  if (trans) g += `,loop=loop=${holdFrames(p)}:size=1:start=${Math.round(n / 2)},setpts=N/(${p.fps}*TB)+${s}`;
   if (trans) g += `[b];[1:v]fps=${p.fps},scale=${w}:${h},setpts=PTS+${s}[t];[b][t]overlay=0:0:eof_action=pass`;
   if (ui) g += ",ass=ui.ass";
   return g + `,setpts=PTS-${s},format=yuv420p[v]`;
@@ -340,6 +344,7 @@ async function patches(e, p) { // most common colour just around the webcam, so 
     z.patch = "0x" + [0, 1, 2].map((d) => Math.round(top.reduce((s, q) => s + q[d], 0) / top.length).toString(16).padStart(2, "0")).join("");
   });
 }
+const holdFrames = (p) => Math.round(HOLD * p.fpsN);
 const seek = (s, p) => ["-ss", String(Math.max(0, (s - 0.25) / p.fpsN)), "-i", video];
 function segments(e, p, c, from, to) {
   const F = (t) => clamp(Math.round(t * p.fpsN), from, to);
@@ -356,7 +361,7 @@ async function encodeSegs(segs, e, p) {
   const jobs = Number(opt("jobs", os.freemem() > 2.5e9 ? 2 : 1)), assText = fs.readFileSync(W("hl.ass"), "utf8") + fs.readFileSync(W("ui.ass"), "utf8");
   let done = 0;
   await pool(segs, jobs, async (g) => {
-    const n = g.t - g.s, fc = graph(e, p, g.s, n, g), args = [...seek(g.s, p), ...(g.trans ? ["-i", g.trans] : []), "-filter_complex", fc, "-map", "[v]", "-frames:v", String(n), ...enc(p)];
+    const n = g.t - g.s, frames = n + (g.trans ? holdFrames(p) : 0), fc = graph(e, p, g.s, n, g), args = [...seek(g.s, p), ...(g.trans ? ["-i", g.trans] : []), "-filter_complex", fc, "-map", "[v]", "-frames:v", String(frames), ...enc(p)];
     const key = createHash("sha1").update(JSON.stringify([srcKey, args, /ass=/.test(fc) ? assText : ""])).digest("hex").slice(0, 16);
     g.file = `segments/${key}.mp4`;
     if (!fs.existsSync(W(g.file))) { await ff([...args, `segments/${key}.part.mp4`]); fs.renameSync(W(`segments/${key}.part.mp4`), W(g.file)); }
@@ -391,7 +396,14 @@ async function build() {
   const quiet = (n, l) => { fc += `anullsrc=r=${rate}:cl=${lay},atrim=duration=${sec(n)}[${l}];`; au.push(`[${l}]`); };
   if (hook) { const d = (hook.t - hook.s) / p.fpsN; fc += `[h0]atrim=start=${sec(hook.s)}:end=${sec(hook.t)},asetpts=PTS-STARTPTS,afade=t=in:d=0.03,afade=t=out:st=${(d - 0.08).toFixed(3)}:d=0.08[h];`; au.push("[h]"); }
   if (title) quiet(title.n, "q1");
-  fc += `[b0]atrim=start=${sec(a)}:end=${sec(b)},asetpts=PTS-STARTPTS[b];`; au.push("[b]");
+  // Same frame as the picture hold: middle of each transition segment.
+  const hf = holdFrames(p), cuts = body.filter((g) => g.trans).map((g) => g.s + Math.round((g.t - g.s) / 2)), pieces = [a, ...cuts, b];
+  if (cuts.length) fc += `[b0]asplit=${pieces.length - 1}${cuts.map((_, i) => `[c${i}]`).join("")}[c${cuts.length}];`;
+  for (let i = 0; i + 1 < pieces.length; i++) {
+    const d = (pieces[i + 1] - pieces[i]) / p.fpsN, join = (i ? ",afade=t=in:d=0.02" : "") + (i + 2 < pieces.length ? `,afade=t=out:st=${(d - 0.02).toFixed(4)}:d=0.02` : "");
+    if (i) quiet(hf, `p${i}`);
+    fc += `[${cuts.length ? "c" + i : "b0"}]atrim=start=${sec(pieces[i])}:end=${sec(pieces[i + 1])},asetpts=PTS-STARTPTS${join}[b${i + 1}];`; au.push(`[b${i + 1}]`);
+  }
   if (end) quiet(end.n, "q2");
   fc += `${au.join("")}concat=n=${au.length}:v=0:a=1[a]`;
   const out = range ? `preview-${a}-${b}.mp4` : `${path.parse(original).name}-enhanced.mp4`;
@@ -399,8 +411,8 @@ async function build() {
   await ff(["-i", video, "-f", "concat", "-safe", "0", "-i", "parts.txt", "-filter_complex", fc, "-map", "1:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", channels === 1 ? "192k" : "320k", "-movflags", "+faststart", out]);
   const offset = ((hook ? hook.t - hook.s : 0) + (title ? title.n : 0)) / p.fpsN;
   if (!range) {
-    fs.writeFileSync(W("build.json"), JSON.stringify({ out, offset, bodyFrames: b - a, frames: Math.round(offset * p.fpsN) + b - a + end.n }));
-    fs.writeFileSync(W("chapters.txt"), ["0:00 Introduction", ...e.trans.map((t) => `${hms(t.start + offset)} ${t.title}`)].join("\n") + "\n");
+    fs.writeFileSync(W("build.json"), JSON.stringify({ out, offset, bodyFrames: b - a, frames: Math.round(offset * p.fpsN) + b - a + cuts.length * hf + end.n }));
+    fs.writeFileSync(W("chapters.txt"), ["0:00 Introduction", ...e.trans.map((t, i) => `${hms(t.start + offset + i * HOLD)} ${t.title}`)].join("\n") + "\n");
   }
   console.log(`Done in ${Math.round((Date.now() - t0) / 1000)}s: ${W(out)}`);
 }
@@ -430,13 +442,14 @@ async function verify() {
   const [l1, l2] = await Promise.all([loud(video, 0, p.duration), loud(out, b.offset, p.duration)]);
   ok("voice loudness", Math.abs(l1 - l2) < 0.3, `${l1} LUFS original, ${l2} LUFS enhanced`);
   const busy = [...e.zooms, ...e.highlights, ...e.labels, ...e.trans, ...(e.overview ? [e.overview] : [])];
+  const place = (t) => b.offset + t + HOLD * e.trans.filter((x) => x.at <= t).length; // recording time -> finished video time
   const pcm = async (f, ss) => { const { out: o } = await ff(["-ss", String(ss), "-t", "4", "-i", f, "-vn", "-ac", "1", "-ar", "4000", "-f", "s16le", "-"]); return new Int16Array(o.buffer.slice(o.byteOffset, o.byteOffset + (o.length & ~1))); };
   for (const g of [0.05, 0.5, 0.92]) {
-    let t = p.duration * g; for (let i = 0; i < p.duration && busy.some((x) => t > x.start - 1 && t < x.end + 1); i++) t = (t + 1) % (p.duration - 1);
-    const fr = Math.round(t * p.fpsN), s1 = (fr - 0.25) / p.fpsN, s2 = b.offset + s1;
+    let t = p.duration * g; for (let i = 0; i < p.duration && (busy.some((x) => t > x.start - 1 && t < x.end + 1) || e.trans.some((x) => t > x.start - 6 && t < x.end + 1)); i++) t = (t + 1) % (p.duration - 1);
+    const fr = Math.round(t * p.fpsN), s1 = (fr - 0.25) / p.fpsN, s2 = place(s1);
     const { err } = await ff(["-ss", String(s1), "-i", video, "-ss", String(s2), "-i", out, "-filter_complex", `[0:v]${toTv(p)}format=yuv420p,settb=AVTB,setpts=0[a];[1:v]format=yuv420p,settb=AVTB,setpts=0[b];[a][b]ssim`, "-frames:v", "1", "-f", "null", "-"]);
     const ssim = +(/All:([\d.]+)/.exec(err)?.[1] ?? 0); ok(`picture unchanged at ${fmt(t)}`, ssim > 0.95, `SSIM ${ssim}`);
-    const a0 = Math.min(t, p.duration - 5), [x, y] = await Promise.all([pcm(video, a0), pcm(out, b.offset + a0)]);
+    const a0 = Math.min(t, p.duration - 5), [x, y] = await Promise.all([pcm(video, a0), pcm(out, place(a0))]);
     let best = -2, lag = 0; for (let L = -800; L <= 800; L++) { let xy = 0, xx = 1, yy = 1; for (let i = 800; i < Math.min(x.length, y.length) - 800; i++) { xy += x[i] * y[i + L]; xx += x[i] ** 2; yy += y[i + L] ** 2; } const r = xy / Math.sqrt(xx * yy); if (r > best) { best = r; lag = L; } }
     if (Math.max(...x.map(Math.abs)) < 200) console.log(`SKIP  voice sync at ${fmt(a0)}: silent there`); else ok(`voice sync at ${fmt(a0)}`, best > 0.9 && Math.abs(lag / 4) <= 25, `${(lag / 4).toFixed(0)} ms, match ${best.toFixed(3)}`);
   }

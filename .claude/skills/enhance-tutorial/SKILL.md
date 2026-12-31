@@ -55,7 +55,7 @@ Write `edits.json` in the work folder. Times are seconds in the original recordi
 - **Highlight** the exact line or value as it is mentioned: a plain box by default, `"style": "spotlight"` (dims the rest) only for the few most important points. It may sit inside a zoom. Its box stays in original coordinates.
 - **Static screen:** every stretch listed in `analysis.md` must have a zoom or highlight, and long ones need something about every 45 to 60 seconds, following what is being said.
 - **Labels** are rare: a term or rule worth remembering that is not already on screen.
-- **Transitions** only at real topic changes, usually 3 to 7 in a 20-minute video. Set `at` to the middle of a listed pause of 0.5s or more. The recording keeps running underneath, so nothing is cut.
+- **Transitions** only at real topic changes, usually 3 to 7 in a 20-minute video. Set `at` to the middle of a listed pause of 0.5s or more. The slide stays about 2.6 seconds. The recording is held still for 1 second under it, so nothing is cut or hidden and each transition adds 1 second. This user finds shorter slides too quick.
 - No more than about 3 edits a minute. If an edit does not help understanding, leave it out. The screen must not scroll or change under a zoom or highlight: check frames at its start and end.
 
 **Ending:** 2 or 3 takeaways, each under 55 characters, taken from what the speaker said. Never add claims that are not in the recording.
@@ -82,7 +82,7 @@ Give the user the finished file, `chapters.txt` (ready to paste in the YouTube d
 
 - Voice only: no music, sound effects, AI voice, filters or volume changes.
 - No AI-generated images or video, and no paid credits.
-- **Never trim pauses, silences or anything else.** Recordings are already trimmed before they arrive and the remaining pauses are intentional. Do not suggest cutting them either. The full recording plays once, start to finish, at its original speed.
+- **Never trim pauses, silences or anything else.** Recordings are already trimmed before they arrive and the remaining pauses are intentional. Do not suggest cutting them either. The full recording plays once, start to finish, at its original speed; the only added time is the hook, the cards and the 1-second hold under each transition.
 - Never reorder the recording or crop real content.
 - Do not delete the work folder without asking. `segments/` is the large part; it can go once the user is happy.
 - Low memory: ask the user to close other apps, and pass `--jobs 1`.

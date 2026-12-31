@@ -16,8 +16,8 @@
 </style>
 </head>
 <body>
-<div id="root" data-composition-id="main" data-start="0" data-duration="1.6" data-width="1920" data-height="1080">
-  <div id="scene" class="clip" data-start="0" data-duration="1.6" data-track-index="0" data-layout-allow-overflow>
+<div id="root" data-composition-id="main" data-start="0" data-duration="2.6" data-width="1920" data-height="1080">
+  <div id="scene" class="clip" data-start="0" data-duration="2.6" data-track-index="0" data-layout-allow-overflow>
     <div id="edge"></div>
     <div id="panel"><div id="copy">
       <div id="number" data-var-text="number">01</div>
@@ -28,12 +28,12 @@
 <script>
   window.__timelines = window.__timelines || {};
   const tl = gsap.timeline({ paused: true });
-  // Covers the whole frame from 0.38 s to 1.2 s; the recording keeps running underneath.
+  // Covers the whole frame from 0.38 s to 2.2 s. The recording is held for 1 s at 0.8 s (HOLD in enhance.mjs), so nothing is hidden.
   tl.fromTo("#edge", { x: -1930 }, { x: 0, duration: 0.32, ease: "power2.inOut" }, 0);
   tl.fromTo("#panel", { x: -1930 }, { x: 0, duration: 0.32, ease: "power2.inOut" }, 0.06);
   tl.fromTo("#copy", { opacity: 0, x: -50 }, { opacity: 1, x: 0, duration: 0.3, ease: "power4.out" }, 0.24);
-  tl.to("#panel", { x: 1930, duration: 0.32, ease: "power2.inOut" }, 1.2);
-  tl.to("#edge", { x: 1930, duration: 0.32, ease: "power2.inOut" }, 1.26);
+  tl.to("#panel", { x: 1930, duration: 0.32, ease: "power2.inOut" }, 2.2);
+  tl.to("#edge", { x: 1930, duration: 0.32, ease: "power2.inOut" }, 2.26);
   window.__timelines["main"] = tl;
 </script>
 </body>
