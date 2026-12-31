@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Tutorial enhancer. Edits only where edits.json says so; everything else is the original recording.
-// Usage: node enhance.mjs <probe|prepare|analyze|frames|check|stills|build|verify> <video> [options]
+// Usage: node enhance.mjs <probe|prepare|analyze|words|frames|check|stills|build|verify> <video> [options]
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -25,7 +25,7 @@ const opt = (name, dflt) => {
   return v === undefined || v.startsWith("--") ? true : v;
 };
 const die = (m) => { console.error("ERROR: " + m); process.exit(1); };
-if (!cmd || !videoArg) die("usage: enhance.mjs <probe|prepare|analyze|frames|check|stills|build|verify> <video> [options]");
+if (!cmd || !videoArg) die("usage: enhance.mjs <probe|prepare|analyze|words|frames|check|stills|build|verify> <video> [options]");
 const original = path.resolve(videoArg);
 if (!fs.existsSync(original)) die("video not found: " + original);
 const work = path.join(path.dirname(original), path.parse(original).name + "-enhanced");
@@ -162,6 +162,14 @@ async function transcribe(silences) {
     return !k || start >= k.b - 0.1 || !s.text.trim() ? [] : [{ start, end: Math.min(k.b, k.a + s.end / 1000 - i * BLOCK), text: s.text.trim() }];
   });
 }
+async function words() { // fine timing for a few seconds of speech
+  const [a, b] = String(opt("range", "")).split(",").map(Number);
+  if (!(b > a && b - a <= 27)) die("--range start,end (at most 27 seconds)");
+  const name = opt("model", "base.en"), m = await model(`ggml-${name}.bin`, `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-${name}.bin`);
+  fs.rmSync(W("words.jsonl"), { force: true });
+  await ff(["-ss", String(a), "-t", String(b - a), "-i", video, "-vn", "-af", `aresample=16000,aformat=channel_layouts=mono,apad=pad_dur=1,whisper=model='${esc(m)}':language=${opt("language", "en")}:queue=29:max_len=1:destination=words.jsonl:format=json`, "-f", "null", "-"]);
+  console.log(fs.readFileSync(W("words.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((x) => x.text.trim()).map((x) => `${(a + x.start / 1000).toFixed(2)} ${x.text.trim()}`).join("\n"));
+}
 async function analyze() {
   const p = await probe(); guard(p);
   if (opt("webcam") === undefined) die("pass --webcam x,y,w,h (fractions) or --webcam none; look at the probe frames first");
@@ -231,10 +239,15 @@ function load(p) {
   e.highlights.forEach((h) => { span(h, "highlight", 1.5); box(h.box, `highlight at ${fmt(h.start)}`); if (moves.some((m) => m > h.start && m < h.end)) E(`highlight at ${fmt(h.start)}: the webcam moves during it`); });
   e.labels.forEach((l) => { span(l, "label", 2); if (!l.text || l.text.length > 60) E(`label at ${fmt(l.start)}: 1-60 characters`); });
   if (e.overview) { span(e.overview, "overview", 4); if (!(e.overview.items?.length >= 2 && e.overview.items.length <= 4)) E("overview.items needs 2 to 4 items"); }
+  if (e.cta) {
+    const c = e.cta; span(c, "cta", 3);
+    if (!(c.start <= c.like && c.like < c.share && c.share < c.subscribe && c.subscribe + 1 < c.end)) E("cta: needs start <= like < share < subscribe, and end at least 1s after subscribe");
+  } else if (an?.transcript.some((x) => x.start > D * 0.8 && /subscribe/i.test(x.text))) E("the speaker says subscribe near the end: add cta (like, share, subscribe times)");
   apart(e.zooms, "zoom"); apart(e.highlights, "highlight"); apart(e.trans, "transition");
   apart([...e.labels, ...(e.overview ? [e.overview] : [])].sort((a, b) => a.start - b.start), "label/overview");
   const all = [...e.zooms, ...e.highlights, ...e.labels, ...(e.overview ? [e.overview] : [])];
   e.trans.forEach((t) => all.forEach((x) => { if (x.start < t.end && x.end > t.start) E(`edit at ${fmt(x.start)} overlaps the transition at ${fmt(t.at)}`); }));
+  if (e.cta) [...all, ...e.trans].forEach((x) => { if (x.start < e.cta.end && x.end > e.cta.start) E(`edit at ${fmt(x.start)} overlaps the like/share/subscribe graphic`); });
   const inside = (a, b) => a.start >= b.start && a.end <= b.end;
   const beats = [...e.trans, ...all.filter((x) => !e.zooms.some((z) => z !== x && inside(x, z)))].sort((a, b) => a.start - b.start);
   for (let i = 3; i < beats.length; i++) if (beats[i].start - beats[i - 3].start < 60) { K(`more than 3 edits within a minute around ${fmt(beats[i].start)}`); i += 2; }
@@ -277,14 +290,15 @@ function ass(e) {
 }
 
 // ---------- cards ----------
-async function card(kind, vars, name, fps, alpha) {
-  const src = path.join(TEMPLATES, kind), html = fs.readFileSync(path.join(src, "index.html"));
+async function card(kind, vars, name, fps, alpha, duration) {
+  const src = path.join(TEMPLATES, kind), html = fs.readFileSync(path.join(src, "index.html"), "utf8").replace(/data-duration="[\d.]+"/g, (m) => (duration ? `data-duration="${duration}"` : m));
   const key = createHash("sha1").update(html).update(JSON.stringify([vars, fps, HF])).digest("hex").slice(0, 10);
   const out = `cards/${name}-${key}.${alpha ? "mov" : "mp4"}`;
   if (fs.existsSync(W(out))) return out;
   fs.mkdirSync(W("cards"), { recursive: true });
   const dir = W("cards", `${name}-project`);
   fs.cpSync(src, dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "index.html"), html);
   fs.writeFileSync(path.join(dir, "vars.json"), JSON.stringify(vars));
   const tmp = `render.${alpha ? "mov" : "mp4"}`;
   console.log(`Rendering ${name} ...`);
@@ -300,6 +314,10 @@ async function cards(e, p, { ends = true } = {}) {
     const [t1, t2, t3 = ""] = e.end.takeaways;
     c.end = await card("end", { t1, t2, t3, channel: CHANNEL }, "end", p.fps);
   }
+  if (e.cta) {
+    const k = e.cta, at = (t) => +(t - k.start).toFixed(2), d = +(k.end - k.start).toFixed(2);
+    c.cta = await card("cta", { like: at(k.like), share: at(k.share), subscribe: at(k.subscribe), out: +(d - 0.35).toFixed(2) }, "cta", p.fps, true, d);
+  }
   for (const t of e.trans) c.trans.push(await card("transition", { number: String(t.n).padStart(2, "0"), title: t.title }, `transition-${t.n}`, p.fps, true));
   return c;
 }
@@ -307,7 +325,7 @@ async function cards(e, p, { ends = true } = {}) {
 // ---------- segments ----------
 const enc = (p) => ["-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", "-g", String(Math.round(p.fpsN * 2)), "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-video_track_timescale", "90000"];
 const hits = (list, s, n, fps) => list.some((x) => x.start < (s + n) / fps && x.end > s / fps);
-function graph(e, p, s, n, { zoom, trans, still } = {}) {
+function graph(e, p, s, n, { zoom, trans, cta, still } = {}) {
   const { width: w, height: h, fpsN } = p, cam = camAt(e.webcam, s / fpsN), hl = hits(e.highlights, s, n, fpsN), ui = hits([...e.labels, ...(e.overview ? [e.overview] : [])], s, n, fpsN);
   let g = `[0:v]fps=${p.fps}:start_time=0,tpad=stop=-1:stop_mode=clone,setpts=PTS+${s},${toTv(p)}format=yuv420p`;
   if (hl || zoom) {
@@ -328,7 +346,7 @@ function graph(e, p, s, n, { zoom, trans, still } = {}) {
   }
   // Repeat the frame at the middle of the transition, while the slide covers the screen.
   if (trans) g += `,loop=loop=${holdFrames(p)}:size=1:start=${Math.round(n / 2)},setpts=N/(${p.fps}*TB)+${s}`;
-  if (trans) g += `[b];[1:v]fps=${p.fps},scale=${w}:${h},setpts=PTS+${s}[t];[b][t]overlay=0:0:eof_action=pass`;
+  if (trans || cta) g += `[b];[1:v]fps=${p.fps},scale=${w}:${h},setpts=PTS+${s}[t];[b][t]overlay=0:0:eof_action=pass`;
   if (ui) g += ",ass=ui.ass";
   return g + `,setpts=PTS-${s},format=yuv420p[v]`;
 }
@@ -348,7 +366,7 @@ const holdFrames = (p) => Math.round(HOLD * p.fpsN);
 const seek = (s, p) => ["-ss", String(Math.max(0, (s - 0.25) / p.fpsN)), "-i", video];
 function segments(e, p, c, from, to) {
   const F = (t) => clamp(Math.round(t * p.fpsN), from, to);
-  const special = [...e.zooms.map((z) => ({ s: F(z.start), t: F(z.end), zoom: z })), ...e.trans.map((t, i) => ({ s: F(t.start), t: F(t.end), trans: c.trans[i] }))].filter((x) => x.t > x.s).sort((a, b) => a.s - b.s);
+  const special = [...e.zooms.map((z) => ({ s: F(z.start), t: F(z.end), zoom: z })), ...e.trans.map((t, i) => ({ s: F(t.start), t: F(t.end), trans: c.trans[i] })), ...(e.cta ? [{ s: F(e.cta.start), t: F(e.cta.end), cta: c.cta }] : [])].filter((x) => x.t > x.s).sort((a, b) => a.s - b.s);
   const out = [], plain = (a, b) => { const max = Math.round(60 * p.fpsN); for (; a < b; a += max) out.push({ s: a, t: Math.min(b, a + max) }); };
   let at = from;
   for (const x of special) { plain(at, x.s); out.push(x); at = x.t; }
@@ -361,7 +379,7 @@ async function encodeSegs(segs, e, p) {
   const jobs = Number(opt("jobs", os.freemem() > 2.5e9 ? 2 : 1)), assText = fs.readFileSync(W("hl.ass"), "utf8") + fs.readFileSync(W("ui.ass"), "utf8");
   let done = 0;
   await pool(segs, jobs, async (g) => {
-    const n = g.t - g.s, frames = n + (g.trans ? holdFrames(p) : 0), fc = graph(e, p, g.s, n, g), args = [...seek(g.s, p), ...(g.trans ? ["-i", g.trans] : []), "-filter_complex", fc, "-map", "[v]", "-frames:v", String(frames), ...enc(p)];
+    const n = g.t - g.s, frames = n + (g.trans ? holdFrames(p) : 0), fc = graph(e, p, g.s, n, g), args = [...seek(g.s, p), ...(g.trans || g.cta ? ["-i", g.trans || g.cta] : []), "-filter_complex", fc, "-map", "[v]", "-frames:v", String(frames), ...enc(p)];
     const key = createHash("sha1").update(JSON.stringify([srcKey, args, /ass=/.test(fc) ? assText : ""])).digest("hex").slice(0, 16);
     g.file = `segments/${key}.mp4`;
     if (!fs.existsSync(W(g.file))) { await ff([...args, `segments/${key}.part.mp4`]); fs.renameSync(W(`segments/${key}.part.mp4`), W(g.file)); }
@@ -381,6 +399,7 @@ async function build() {
   const [a, b] = range ? range.split(",").map((x) => clamp(Math.round(x * p.fpsN), 0, total)) : [0, total];
   if (!(b > a)) die("--range must be start,end in seconds");
   if (range) e.trans = e.trans.filter((t) => t.start * p.fpsN >= a && t.end * p.fpsN <= b), e.zooms = e.zooms.filter((z) => z.start * p.fpsN >= a && z.end * p.fpsN <= b);
+  if (range && e.cta && (e.cta.start * p.fpsN < a || e.cta.end * p.fpsN > b)) e.cta = null;
   const c = await cards(e, p, { ends: !range }), body = segments(e, p, c, a, b), parts = [], sec = (n) => (n / p.fpsN).toFixed(6);
   const hook = !range && e.hook ? { s: Math.round(e.hook.start * p.fpsN), t: Math.round(e.hook.end * p.fpsN) } : null;
   const bare = { ...e, highlights: [], labels: [], overview: null };
@@ -428,6 +447,10 @@ async function stills() {
     const s = Math.round(t * p.fpsN), f = `stills/${String(Math.round(t)).padStart(5, "0")}-${k}.jpg`; made.push(f);
     await ff([...seek(s, p), "-filter_complex", graph(e, p, s, 1, { zoom: e.zooms.find((z) => z.start <= t && z.end >= t), still: true }), "-map", "[v]", "-frames:v", "1", "-q:v", "2", f]);
   });
+  if (e.cta) { // shown over the recording, just before it leaves
+    const t = e.cta.end - 0.6, s = Math.round(t * p.fpsN), f = "stills/card-cta.jpg"; made.push(f);
+    await ff([...seek(s, p), "-ss", (t - e.cta.start).toFixed(2), "-i", c.cta, "-filter_complex", graph(e, p, s, 1, { cta: true }), "-map", "[v]", "-frames:v", "1", "-q:v", "2", f]);
+  }
   for (const [f, t, n] of [[c.title, 2.5, "title"], [c.end, 5, "end"], ...c.trans.map((x, i) => [x, 0.8, `transition-${i + 1}`])]) { const o = `stills/card-${n}.jpg`; await ff(["-ss", String(t), "-i", f, "-frames:v", "1", "-q:v", "2", o]); made.push(o); }
   console.log(made.sort().map((f) => W(f)).join("\n"));
 }
@@ -441,7 +464,7 @@ async function verify() {
   const loud = async (f, ss, t) => { const { err } = await ff(["-ss", String(ss), "-t", String(t), "-i", f, "-vn", "-af", "ebur128", "-f", "null", "-"]); return +[...err.matchAll(/I:\s+(-?[\d.]+) LUFS/g)].pop()[1]; };
   const [l1, l2] = await Promise.all([loud(video, 0, p.duration), loud(out, b.offset, p.duration)]);
   ok("voice loudness", Math.abs(l1 - l2) < 0.3, `${l1} LUFS original, ${l2} LUFS enhanced`);
-  const busy = [...e.zooms, ...e.highlights, ...e.labels, ...e.trans, ...(e.overview ? [e.overview] : [])];
+  const busy = [...e.zooms, ...e.highlights, ...e.labels, ...e.trans, ...(e.cta ? [e.cta] : []), ...(e.overview ? [e.overview] : [])];
   const place = (t) => b.offset + t + HOLD * e.trans.filter((x) => x.at <= t).length; // recording time -> finished video time
   const pcm = async (f, ss) => { const { out: o } = await ff(["-ss", String(ss), "-t", "4", "-i", f, "-vn", "-ac", "1", "-ar", "4000", "-f", "s16le", "-"]); return new Int16Array(o.buffer.slice(o.byteOffset, o.byteOffset + (o.length & ~1))); };
   for (const g of [0.05, 0.5, 0.92]) {
@@ -458,7 +481,7 @@ async function verify() {
 
 const cmds = {
   probe: async () => { const p = await probe(); console.log(JSON.stringify(p, null, 1) + `\nWork folder: ${work}`); guard(p); if (p.duration > 2) await frames([0.05, 0.35, 0.65, 0.95].map((x) => Math.round(p.duration * x)), "probe"); },
-  prepare, analyze, stills, build, verify,
+  prepare, words, analyze, stills, build, verify,
   frames: async () => { const s = opt("at"); if (!s || s === true) die("--at 12,45.5,..."); await frames(s.split(",").map(Number)); },
   check: async () => { const p = await probe(); guard(p); const e = mustLoad(p); console.log(`OK: ${e.zooms.length} zooms, ${e.highlights.length} highlights, ${e.labels.length} labels, ${e.trans.length} transitions`); },
 };

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[{"id":"like","type":"number","label":"Like at (s)","default":0.4},{"id":"share","type":"number","label":"Share at (s)","default":1.6},{"id":"subscribe","type":"number","label":"Subscribe at (s)","default":3},{"id":"out","type":"number","label":"Leaves at (s)","default":6}]'>
+<head>
+<meta charset="UTF-8" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
+  #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: "Inter", sans-serif; color: #f4f8ff; }
+  #row { position: absolute; left: 0; right: 0; bottom: 90px; display: flex; justify-content: center; gap: 32px; }
+  .pill { display: flex; align-items: center; gap: 22px; height: 116px; padding: 0 46px 0 38px; border-radius: 58px; background: #0a1224; border: 4px solid #22d3ee; font-size: 48px; font-weight: 700; letter-spacing: -0.01em; }
+  .pill svg { width: 54px; height: 54px; fill: none; stroke: #22d3ee; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #subscribe { background: #22d3ee; color: #0a1224; }
+  #subscribe svg { stroke: #0a1224; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="7" data-width="1920" data-height="1080">
+  <div id="scene" class="clip" data-start="0" data-duration="7" data-track-index="0">
+    <div id="row">
+      <div class="pill" id="like"><svg id="i-like" viewBox="0 0 24 24"><path d="M7 10v12"/><path d="M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8a2 2 0 0 1-1.9 1.4H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z"/></svg><span>Like</span></div>
+      <div class="pill" id="share"><svg id="i-share" viewBox="0 0 24 24"><path d="m15 17 5-5-5-5"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/></svg><span>Share</span></div>
+      <div class="pill" id="subscribe"><svg id="i-subscribe" viewBox="0 0 24 24"><path d="M10.3 21a2 2 0 0 0 3.4 0"/><path d="M3.3 15.3A1 1 0 0 0 4 17h16a1 1 0 0 0 .7-1.7C19.4 14 18 12.5 18 8A6 6 0 0 0 6 8c0 4.500-1.400 6-2.700 7.300"/></svg><span>Subscribe</span></div>
+    </div>
+  </div>
+</div>
+<script>
+  window.__timelines = window.__timelines || {};
+  const v = Object.assign({ like: 0.4, share: 1.6, subscribe: 3, out: 6 }, window.__hyperframes ? window.__hyperframes.getVariables() : {});
+  const tl = gsap.timeline({ paused: true });
+  // Each button arrives as its word is spoken.
+  ["like", "share", "subscribe"].forEach((k) => {
+    tl.fromTo("#" + k, { opacity: 0, y: 70, scale: 0.85 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "back.out(1.6)" }, v[k]);
+    tl.fromTo("#i-" + k, { rotation: -18 }, { rotation: 0, duration: 0.5, ease: "back.out(3)", transformOrigin: "50% 50%" }, v[k] + 0.2);
+  });
+  tl.to("#subscribe", { scale: 1.07, duration: 0.18, ease: "power2.out" }, v.subscribe + 0.8);
+  tl.to("#subscribe", { scale: 1, duration: 0.25, ease: "power2.inOut" }, v.subscribe + 0.98);
+  tl.to("#row", { opacity: 0, y: 40, duration: 0.3, ease: "power3.in" }, v.out);
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

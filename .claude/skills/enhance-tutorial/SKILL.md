@@ -1,6 +1,6 @@
 ---
 name: enhance-tutorial
-description: Enhance a recorded technical tutorial for the Chanukya AI YouTube channel - hook, opening title, subtle zooms and highlights, full-screen topic transitions and an end screen - while keeping the original voice, screen recording and explanations. Use when the user gives a screen recording or tutorial video to polish for YouTube.
+description: Enhance a recorded technical tutorial for the Chanukya AI YouTube channel - hook, opening title, subtle zooms and highlights, full-screen topic transitions, like/share/subscribe buttons and key takeaways - while keeping the original voice, screen recording and explanations. Use when the user gives a screen recording or tutorial video to polish for YouTube.
 argument-hint: "<video path> [additional instructions]"
 ---
 
@@ -41,6 +41,7 @@ Write `edits.json` in the work folder. Times are seconds in the original recordi
   "highlights": [{ "start": 101, "end": 106, "box": { "x": 0.07, "y": 0.42, "w": 0.33, "h": 0.04 }, "style": "spotlight", "why": "the key assertion" }],
   "labels": [{ "start": 200, "end": 205, "text": "Always test with real data", "position": "bl" }],
   "transitions": [{ "at": 180.4, "title": "Hallucination checks" }],
+  "cta": { "start": 877.0, "like": 877.3, "share": 878.9, "subscribe": 880.7, "end": 884.0 },
   "end": { "takeaways": ["Compare answers with real catalog data", "Ask questions that have no answer"] }
 }
 ```
@@ -58,7 +59,10 @@ Write `edits.json` in the work folder. Times are seconds in the original recordi
 - **Transitions** only at real topic changes, usually 3 to 7 in a 20-minute video. Set `at` to the middle of a listed pause of 0.5s or more. The slide stays about 2.6 seconds. The recording is held still for 1 second under it, so nothing is cut or hidden and each transition adds 1 second. This user finds shorter slides too quick.
 - No more than about 3 edits a minute. If an edit does not help understanding, leave it out. The screen must not scroll or change under a zoom or highlight: check frames at its start and end.
 
-**Ending:** 2 or 3 takeaways, each under 55 characters, taken from what the speaker said. Never add claims that are not in the recording.
+**Ending**
+- **Like, Share, Subscribe (`cta`):** near the end of every video the speaker asks viewers to like, share and subscribe. Show the styled buttons at that moment, each arriving as its word is spoken. Find the sentence in the transcript, then run `words --range start,end` around it for the time of each word. Start about 0.3s before "like" and end 2 to 3 seconds after "subscribe". Keep other edits clear of it. If the speaker really does not say it, leave `cta` out and tell the user.
+- **End screen:** only the key takeaways, on screen for 8 seconds. No "watch next" box, subscribe circle or any other placeholder.
+- **Takeaways:** 2 or 3, each under 55 characters, taken from what the speaker said. Never add claims that are not in the recording.
 
 **Get boxes right:** run `frames --at 95,101,112` for every zoom and highlight and read the box from the grid. Never guess coordinates from a contact sheet.
 
@@ -76,7 +80,7 @@ Then show the user a short table (time, edit, reason), the hook line quoted, the
 2. `verify` compares the result with the original: format, length, loudness, voice sync and untouched picture. Every line must say PASS. Report any FAIL honestly.
 3. Look at a few frames of the finished file, including one transition.
 
-Give the user the finished file, `chapters.txt` (ready to paste in the YouTube description) and one reminder: in YouTube Studio, place the next-video and subscribe elements over the empty frames in the last 12 seconds.
+Give the user the finished file, `chapters.txt` (ready to paste in the YouTube description).
 
 ## Limits
 
