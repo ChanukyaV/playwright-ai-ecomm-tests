@@ -10,6 +10,7 @@
     "eval:promptfoo": "promptfoo eval -c ai-agent-validation/promptfoo/promptfooconfig.yaml --no-cache --max-concurrency 1",
     "eval:promptfoo:repeat": "promptfoo eval -c ai-agent-validation/promptfoo/promptfooconfig.yaml --no-cache --max-concurrency 1 --repeat 5",
     "eval:promptfoo:view": "promptfoo view",
+    "eval:rag": "promptfoo eval -c ai-agent-validation/promptfoo/rag.promptfooconfig.yaml --no-cache --max-concurrency 1",
     "k6:smoke": "cross-env SCENARIO=smoke k6 run k6/shoplab-api.js",
     "k6:load": "cross-env SCENARIO=load k6 run k6/shoplab-api.js",
     "k6:stress": "cross-env SCENARIO=stress k6 run k6/shoplab-api.js",

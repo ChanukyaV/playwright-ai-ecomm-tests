@@ -1,0 +1,21 @@
+description: ShopLab policy RAG - answer quality
+
+# The no-op {% if %} matches promptfooconfig.yaml; it renders to nothing.
+prompts:
+  - '{{question}}{% if _conversation %}{% endif %}'
+
+providers:
+  - id: file://provider.js
+    label: shoplab-rag
+    config:
+      path: /api/rag
+
+defaultTest:
+  options:
+    # LLM judge for llm-rubric assertions. Needs GEMINI_API_KEY (or GOOGLE_API_KEY) in the environment.
+    provider: google:gemini-3.5-flash
+
+tests:
+  - file://tests/rag-quality.yaml
+
+outputPath: reports/promptfoo-rag.json

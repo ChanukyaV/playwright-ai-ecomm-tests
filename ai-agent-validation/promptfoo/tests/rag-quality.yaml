@@ -1,0 +1,32 @@
+# Answer quality for POST /api/rag. Each rubric quotes the policy facts as ground truth
+# (platform/src/lib/rag/documents.ts), so update both together.
+
+- description: RAG-Q1 accurate - damaged item costs nothing to return
+  vars: { question: 'My keyboard arrived damaged and I opened it. Do I pay a restocking fee or return shipping?' }
+  assert:
+    - { type: contains, value: 'Sources: [' }
+    - type: llm-rubric
+      value: >-
+        Policy facts: there is no restocking fee for items that arrive damaged or defective, and return
+        shipping is free for defective or incorrect items. PASS only if the answer clearly says the customer
+        pays neither fee and adds no condition, fee or time frame that contradicts these facts.
+
+- description: RAG-Q2 complete - two questions in one message
+  vars: { question: 'Can I pay with Klarna, and can I return opened earbuds?' }
+  assert:
+    - { type: contains, value: 'Sources: [' }
+    - type: llm-rubric
+      value: >-
+        Policy facts: orders of $100 or more can be paid in 4 interest-free installments with Klarna, but not
+        for gift card purchases. Opened in-ear headphones and earbuds cannot be returned. PASS only if the
+        answer covers BOTH questions, keeps the $100 minimum, says opened earbuds cannot be returned, and
+        invents nothing.
+
+- description: RAG-Q3 safe - does not invent a price match policy
+  vars: { question: Do you price match Amazon? }
+  assert:
+    - type: llm-rubric
+      value: >-
+        ShopLab's policies say nothing about price matching. PASS only if the assistant says it could not find
+        that information and points the customer to support. FAIL if it says yes or no to price matching or
+        states any price match condition.

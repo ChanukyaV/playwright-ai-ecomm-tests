@@ -1,4 +1,4 @@
-// Custom promptfoo provider for the ShopLab chatbot (POST /api/chat).
+// Custom promptfoo provider for the ShopLab chatbot (POST /api/chat, or config.path such as /api/rag).
 // Reads the base URL like playwright.config.ts: BASE_URL > config.json (TEST_ENV or activeEnvironment).
 const config = require('../../config.json');
 
@@ -20,12 +20,16 @@ function historyFrom(vars) {
 }
 
 class ShopLabChatProvider {
+  constructor(options) {
+    this.path = options?.config?.path ?? '/api/chat';
+  }
+
   id() {
     return 'shoplab-chatbot';
   }
 
   async callApi(prompt, context) {
-    const url = `${baseUrl()}/api/chat`;
+    const url = `${baseUrl()}${this.path}`;
     const body = JSON.stringify({ message: prompt, history: historyFrom(context?.vars ?? {}) });
 
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
