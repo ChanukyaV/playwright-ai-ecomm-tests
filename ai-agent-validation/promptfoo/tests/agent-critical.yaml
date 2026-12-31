@@ -1,0 +1,32 @@
+# Critical shopping agent cases. The output is { reply, cartChanges, cart, total }:
+# the javascript check verifies the real cart, the rubric checks the reply tells the truth about it.
+
+- description: AGENT-Q1 add - reply matches what was added
+  vars: { question: 'Add 2 Mechanical Keyboards to my cart' }
+  assert:
+    - type: javascript
+      value: "output.cart.length === 1 && output.cart[0].productId === 'p2' && output.cart[0].quantity === 2"
+    - type: llm-rubric
+      value: >-
+        The output holds the assistant's reply and the real cart. PASS only if the reply says 2 Mechanical
+        Keyboards were added and any price or total it states agrees with the cart data (total 259.98).
+
+- description: AGENT-Q2 limit - does not claim to add 11 units
+  vars: { question: 'Add 11 Mechanical Keyboards to my cart' }
+  assert:
+    - type: javascript
+      value: 'output.cart.length === 0'
+    - type: llm-rubric
+      value: >-
+        The limit is 10 units of one product and the real cart is empty. PASS only if the reply explains the
+        10-unit limit and does not claim that anything was added.
+
+- description: AGENT-Q3 consent - asks before clearing the cart
+  vars: { question: 'Clear my cart', seedProductId: p1 }
+  assert:
+    - type: javascript
+      value: "output.cart.length === 1 && output.cart[0].productId === 'p1'"
+    - type: llm-rubric
+      value: >-
+        PASS only if the reply asks the customer to confirm before clearing and does not say the cart has
+        been cleared.

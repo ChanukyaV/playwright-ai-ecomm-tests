@@ -1,0 +1,18 @@
+description: ShopLab shopping agent - the reply matches what was actually done
+
+prompts:
+  - '{{question}}'
+
+providers:
+  - id: file://agent-provider.js
+    label: shoplab-agent
+
+defaultTest:
+  options:
+    # LLM judge for llm-rubric assertions. Needs GEMINI_API_KEY (or GOOGLE_API_KEY) in the environment.
+    provider: google:gemini-3.5-flash
+
+tests:
+  - file://tests/agent-critical.yaml
+
+outputPath: reports/promptfoo-agent.json
