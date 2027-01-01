@@ -1,6 +1,6 @@
 ---
 name: enhance-tutorial
-description: Enhance a recorded technical tutorial for the Chanukya AI YouTube channel - hook, opening title, subtle zooms and highlights, full-screen topic transitions, like/share/subscribe buttons and key takeaways - while keeping the original voice, screen recording and explanations. Use when the user gives a screen recording or tutorial video to polish for YouTube.
+description: Enhance a recorded technical tutorial for the Chanukya AI YouTube channel - opening title, subtle zooms and highlights, full-screen topic transitions, like/share/subscribe buttons and key takeaways - while keeping the original voice, screen recording and explanations. Use when the user gives a screen recording or tutorial video to polish for YouTube.
 argument-hint: "<video path> [additional instructions]"
 ---
 
@@ -15,7 +15,7 @@ All commands: `node .claude/skills/enhance-tutorial/scripts/enhance.mjs <command
 Input: `$ARGUMENTS`
 
 - **Video path** (required): the first part, with or without quotes. It may contain spaces and ends in a video extension.
-- **Additional instructions** (optional): everything after the path, for example `"C:\Videos\demo.mp4" no hook, title: Testing AI Agents, more zooms on the terminal`. They apply to this video only and override the defaults in section 3. They do not override the Limits below: if one conflicts, say so and ask. Repeat them in the approval message with how each was applied. If there are none, use the defaults and do not ask for any.
+- **Additional instructions** (optional): everything after the path, for example `"C:\Videos\demo.mp4" title: Testing AI Agents, more zooms on the terminal`. They apply to this video only and override the defaults in section 3. They do not override the Limits below: if one conflicts, say so and ask. Repeat them in the approval message with how each was applied. If there are none, use the defaults and do not ask for any.
 
 If the user did not give a path, ask: "What is the full path of your recording?" Ask for nothing else yet. Assume English; if the speech is not English, pass `--model small --language <code>` to `analyze`.
 
@@ -34,7 +34,6 @@ Write `edits.json` in the work folder. Times are seconds in the original recordi
 
 ```json
 {
-  "hook": { "start": 62.1, "end": 69.4 },
   "title": { "title": "Validate AI Agents with Playwright", "subtitle": "Grounding and hallucination checks" },
   "overview": { "start": 8, "end": 15, "heading": "In this video", "items": ["Grounding", "Hallucination checks"], "position": "bl" },
   "zooms": [{ "start": 95, "end": 112, "box": { "x": 0.06, "y": 0.21, "w": 0.42, "h": 0.24 }, "why": "explains checkGrounding" }],
@@ -47,7 +46,7 @@ Write `edits.json` in the work folder. Times are seconds in the original recordi
 ```
 
 **Beginning**
-- **Hook:** find one strong line of 3 to 12 seconds: a surprising result, a clear problem or a bold claim that makes sense on its own. It plays before the title and again in its normal place, so prefer one from later in the video. Start and end it in pauses. If no line is truly strong, set `"hook": null` and the title comes first. Never force a weak hook.
+- **No hook.** The video opens with the title, then the recording from its first second. Do not add or suggest a clip before the title. Only if the additional instructions ask for one: `"hook": { "start": 62.1, "end": 69.4 }`, one strong line of 3 to 12 seconds, starting and ending in pauses.
 - **Title:** under 45 characters, says what the viewer gets. The subtitle is one short phrase.
 - **Overview:** 2 to 4 short items while the speaker introduces the topic. Leave it out if it would cover something important.
 
@@ -72,7 +71,7 @@ Then run `check`. Fix every ERROR. Fix each WARN or have a reason to keep it.
 
 Run `stills` and **look at every image**: the box surrounds the right text, nothing important is covered, no text is cut off, spelling is right. Fix and rerun until correct.
 
-Then show the user a short table (time, edit, reason), the hook line quoted, the title, the takeaways and the stills folder. **Wait for approval before the full build.** For the first video, or if they want to see motion, offer a sample: `build --range 90,150`.
+Then show the user a short table (time, edit, reason), the title, the takeaways and the stills folder. **Wait for approval before the full build.** For the first video, or if they want to see motion, offer a sample: `build --range 90,150`.
 
 ## 5. Build and check
 
@@ -86,7 +85,7 @@ Give the user the finished file, `chapters.txt` (ready to paste in the YouTube d
 
 - Voice only: no music, sound effects, AI voice, filters or volume changes.
 - No AI-generated images or video, and no paid credits.
-- **Never trim pauses, silences or anything else.** Recordings are already trimmed before they arrive and the remaining pauses are intentional. Do not suggest cutting them either. The full recording plays once, start to finish, at its original speed; the only added time is the hook, the cards and the 1-second hold under each transition.
+- **Never trim pauses, silences or anything else.** Recordings are already trimmed before they arrive and the remaining pauses are intentional. Do not suggest cutting them either. The full recording plays once, start to finish, at its original speed; the only added time is the title, the end screen and the 1-second hold under each transition.
 - Never reorder the recording or crop real content.
 - Do not delete the work folder without asking. `segments/` is the large part; it can go once the user is happy.
 - Low memory: ask the user to close other apps, and pass `--jobs 1`.
